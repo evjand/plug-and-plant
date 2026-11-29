@@ -1,6 +1,8 @@
 package com.plugandplant;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
@@ -26,7 +28,7 @@ final class Runes
 	 * Staff or tome to the runes it supplies while equipped. Ornamented and other variants of these
 	 * are mapped to them before looking up.
 	 */
-	private static final Map<Integer, Set<Integer>> SUPPLIERS = new HashMap<>();
+	private static final Map<Integer, Set<Integer>> SUPPLIERS = new LinkedHashMap<>();
 
 	static
 	{
@@ -67,5 +69,21 @@ final class Runes
 	static Set<Integer> suppliedBy(int baseItemId)
 	{
 		return SUPPLIERS.getOrDefault(baseItemId, Set.of());
+	}
+
+	/**
+	 * The staves and tomes that supply a rune, as their base items.
+	 */
+	static List<Integer> suppliersOf(int rune)
+	{
+		List<Integer> suppliers = new ArrayList<>();
+		SUPPLIERS.forEach((itemId, runes) ->
+		{
+			if (runes.contains(rune))
+			{
+				suppliers.add(itemId);
+			}
+		});
+		return suppliers;
 	}
 }

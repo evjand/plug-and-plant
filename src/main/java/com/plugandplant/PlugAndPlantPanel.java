@@ -50,6 +50,10 @@ class PlugAndPlantPanel extends PluginPanel
 
 		void setPatchRole(PatchType type, PatchRole role);
 
+		void setSpellbook(Spellbook spellbook);
+
+		void setResurrect(ResurrectCrops.Mode mode);
+
 		void setPatchExcluded(FarmLocation location, PatchType type, boolean excluded);
 
 		void selectPreset(String id);
@@ -116,6 +120,12 @@ class PlugAndPlantPanel extends PluginPanel
 	private final Map<RunOption, JCheckBox> runOptions = new EnumMap<>(RunOption.class);
 	private final Map<PatchType, JComboBox<PatchRole>> roles = new EnumMap<>(PatchType.class);
 	private final JComboBox<PanelState.PresetChoice> presetBox = new JComboBox<>();
+	private final JComboBox<Spellbook> spellbook = new JComboBox<>(Spellbook.values());
+	private final JComboBox<ResurrectCrops.Mode> resurrect = new JComboBox<>(ResurrectCrops.Mode.values());
+	/**
+	 * The Resurrect Crops choice, shown while the player has the Magic level for the spell.
+	 */
+	private JPanel resurrectLine;
 	private final JButton deletePreset = linkButton("Delete");
 	private final JPanel checklist = new JPanel(new GridLayout(0, 1, 0, 2));
 	private final JButton startStop = new JButton();
@@ -266,11 +276,7 @@ class PlugAndPlantPanel extends PluginPanel
 				}
 			});
 			roles.put(type, role);
-			JPanel line = new JPanel(new BorderLayout(6, 0));
-			line.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-			line.add(name(type.getPluralName()), BorderLayout.CENTER);
-			line.add(role, BorderLayout.EAST);
-			typesCard.add(line);
+			typesCard.add(choiceLine(type.getPluralName(), role));
 		}
 		setup.add(leftAligned(typesCard));
 
@@ -291,6 +297,36 @@ class PlugAndPlantPanel extends PluginPanel
 			runOptions.put(option, box);
 		}
 		setup.add(leftAligned(options));
+
+		// The spellbook and the spell that needs one, chosen from lists rather than ticked
+		JPanel magic = card();
+		magic.setLayout(new GridLayout(0, 1, 0, 2));
+		spellbook.setFont(FontManager.getRunescapeSmallFont());
+		spellbook.setToolTipText("<html>The spellbook to be on for this run. The checklist asks you to switch to it,<br>"
+			+ "and teleport spells from other spellbooks only count as their tablets.</html>");
+		spellbook.addActionListener(e ->
+		{
+			if (!updating && spellbook.getSelectedItem() != null)
+			{
+				listener.setSpellbook((Spellbook) spellbook.getSelectedItem());
+			}
+		});
+		magic.add(choiceLine("Spellbook", spellbook));
+		resurrect.setFont(FontManager.getRunescapeSmallFont());
+		resurrect.setToolTipText("<html>Resurrect Crops (Arceuus, " + ResurrectCrops.MAGIC_LEVEL + " Magic) can bring a dead patch back.<br>"
+			+ "Remind me: at a dead patch, say the spell could save it, and show its runes in the bank filter.<br>"
+			+ "Bring runes: the checklist and bank filter ask for the runes and the Arceuus spellbook on every run,<br>"
+			+ "and a dead patch's step is Resurrect while you can cast it.</html>");
+		resurrect.addActionListener(e ->
+		{
+			if (!updating && resurrect.getSelectedItem() != null)
+			{
+				listener.setResurrect((ResurrectCrops.Mode) resurrect.getSelectedItem());
+			}
+		});
+		resurrectLine = choiceLine("Resurrect Crops", resurrect);
+		magic.add(resurrectLine);
+		setup.add(leftAligned(magic));
 
 		setup.add(leftAligned(sectionTitle("Locations")));
 		locations.setLayout(new BoxLayout(locations, BoxLayout.Y_AXIS));
@@ -495,6 +531,11 @@ class PlugAndPlantPanel extends PluginPanel
 			option.getValue().setSelected(state.getRunOptions().contains(option.getKey()));
 			option.getValue().setEnabled(state.isLoggedIn());
 		}
+		spellbook.setSelectedItem(preset.getSpellbook());
+		spellbook.setEnabled(state.isLoggedIn());
+		resurrect.setSelectedItem(preset.getResurrect());
+		resurrect.setEnabled(state.isLoggedIn());
+		resurrectLine.setVisible(state.getMagicLevel() >= ResurrectCrops.MAGIC_LEVEL);
 
 		// The locations with something the preset covers, in the order it visits them
 		List<FarmLocation> presetLocations = preset.locations();
@@ -852,6 +893,18 @@ class PlugAndPlantPanel extends PluginPanel
 		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		panel.setBorder(new CompoundBorder(new MatteBorder(0, 0, 4, 0, ColorScheme.DARK_GRAY_COLOR), new EmptyBorder(5, 6, 5, 8)));
 		return panel;
+	}
+
+	/**
+	 * A setting's name with the list it is picked from beside it.
+	 */
+	private static JPanel choiceLine(String text, JComponent choice)
+	{
+		JPanel line = new JPanel(new BorderLayout(6, 0));
+		line.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		line.add(name(text), BorderLayout.CENTER);
+		line.add(choice, BorderLayout.EAST);
+		return line;
 	}
 
 	private static JLabel name(String text)

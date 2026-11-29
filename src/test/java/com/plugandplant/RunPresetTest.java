@@ -95,9 +95,38 @@ public class RunPresetTest
 			.withRole(PatchType.CALQUAT, PatchRole.VISIT)
 			.withGraceful(true)
 			.withNoteHerbs(true)
-			.withNoteAllotmentsAndFlowers(true);
+			.withNoteAllotmentsAndFlowers(true)
+			.withSpellbook(Spellbook.ARCEUUS)
+			.withResurrect(ResurrectCrops.Mode.REMIND);
 
 		assertEquals(custom, PresetStore.roundTrip(new Gson(), custom));
+	}
+
+	@Test
+	public void presetsSavedBeforeSpellbooksReadAsAnySpellbookWithoutTheSpell()
+	{
+		RunPreset old = PresetStore.fromJson(new Gson(), "{\"id\":\"herb\",\"name\":\"Herb run\",\"roles\":{\"HERB\":\"VISIT\"}}");
+		assertEquals(Spellbook.ANY, old.getSpellbook());
+		assertEquals(ResurrectCrops.Mode.OFF, old.getResurrect());
+
+		// And a later version's choice this one doesn't know is read the same way
+		RunPreset later = PresetStore.fromJson(new Gson(), "{\"id\":\"herb\",\"spellbook\":\"NECROMANCY\",\"resurrect\":\"ALWAYS\"}");
+		assertEquals(Spellbook.ANY, later.getSpellbook());
+		assertEquals(ResurrectCrops.Mode.OFF, later.getResurrect());
+	}
+
+	@Test
+	public void bringingTheRunesForResurrectCropsAsksForArceuus()
+	{
+		RunPreset bring = Presets.HERBS.withResurrect(ResurrectCrops.Mode.BRING);
+		assertEquals(Spellbook.ARCEUUS, bring.wantedSpellbook(78));
+		// Without the Magic level the spell is left out, and so is the spellbook it takes
+		assertEquals(null, bring.wantedSpellbook(77));
+		assertFalse(bring.usesResurrect(77));
+		// Only reminding doesn't ask for a spellbook before the run
+		assertEquals(null, Presets.HERBS.withResurrect(ResurrectCrops.Mode.REMIND).wantedSpellbook(99));
+		// The run's own spellbook comes first
+		assertEquals(Spellbook.LUNAR, bring.withSpellbook(Spellbook.LUNAR).wantedSpellbook(99));
 	}
 
 	@Test

@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import lombok.Value;
 import lombok.With;
 import net.runelite.api.coords.WorldPoint;
@@ -53,11 +54,19 @@ class RunPreset
 	 * Whether allotment and flower produce is noted too, which some players compost instead.
 	 */
 	boolean noteAllotmentsAndFlowers;
+	/**
+	 * The spellbook the run is meant to be done on, which the checklist asks for.
+	 */
+	Spellbook spellbook;
+	/**
+	 * Whether the run uses Resurrect Crops on dead patches.
+	 */
+	ResurrectCrops.Mode resurrect;
 
 	static RunPreset herbRun()
 	{
 		return new RunPreset(HERB_ID, "Herb run", roles(PatchType.HERB, PatchRole.VISIT), Set.of(), Map.of(),
-			true, true, false, false, false, false);
+			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF);
 	}
 
 	static RunPreset treeRun()
@@ -65,7 +74,7 @@ class RunPreset
 		Map<PatchType, PatchRole> roles = roles(PatchType.TREE, PatchRole.VISIT);
 		roles.put(PatchType.FRUIT_TREE, PatchRole.VISIT);
 		return new RunPreset(TREE_ID, "Tree run", Collections.unmodifiableMap(roles), Set.of(), Map.of(),
-			true, true, false, false, false, false);
+			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF);
 	}
 
 	private static Map<PatchType, PatchRole> roles(PatchType type, PatchRole role)
@@ -128,6 +137,28 @@ class RunPreset
 			}
 		}
 		return noted;
+	}
+
+	/**
+	 * Whether the run uses Resurrect Crops, which takes the Magic level for it.
+	 */
+	boolean usesResurrect(int magicLevel)
+	{
+		return resurrect != ResurrectCrops.Mode.OFF && magicLevel >= ResurrectCrops.MAGIC_LEVEL;
+	}
+
+	/**
+	 * The spellbook the checklist asks for: the run's own, or Arceuus for a run that brings the runes
+	 * for Resurrect Crops. Null when any will do.
+	 */
+	@Nullable
+	Spellbook wantedSpellbook(int magicLevel)
+	{
+		if (spellbook != Spellbook.ANY)
+		{
+			return spellbook;
+		}
+		return resurrect == ResurrectCrops.Mode.BRING && usesResurrect(magicLevel) ? Spellbook.ARCEUUS : null;
 	}
 
 	/**

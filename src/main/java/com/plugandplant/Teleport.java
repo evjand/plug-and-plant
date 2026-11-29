@@ -23,41 +23,41 @@ public enum Teleport
 	 * Any way into the player's house, to go on from there by its jewellery box, portals, fairy ring or spirit tree.
 	 */
 	HOUSE("House", items(ItemID.POH_TABLET_TELEPORTTOHOUSE, ItemID.SKILLCAPE_CONSTRUCTION, ItemID.SKILLCAPE_CONSTRUCTION_TRIMMED),
-		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 1, ItemID.EARTHRUNE, 1), true, false),
+		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 1, ItemID.EARTHRUNE, 1), Spellbook.STANDARD, true, false),
 	/**
 	 * Takes a dramen or lunar staff, unless the elite Lumbridge & Draynor diary is done, so going without isn't missing anything.
 	 */
-	FAIRY_RING("Fairy ring", items(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF), Map.of(), false, true),
+	FAIRY_RING("Fairy ring", items(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF), Map.of(), Spellbook.ANY, false, true),
 
 	// Spells, with their tablets
 	FALADOR_TELEPORT("Falador Teleport", items(ItemID.POH_TABLET_FALADORTELEPORT),
-		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.WATERRUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.WATERRUNE, 1), Spellbook.STANDARD),
 	DRAYNOR_MANOR_TELEPORT("Draynor Manor Teleport", items(ItemID.TELETAB_DRAYNOR),
-		runes(ItemID.LAWRUNE, 1, ItemID.EARTHRUNE, 1, ItemID.WATERRUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.EARTHRUNE, 1, ItemID.WATERRUNE, 1), Spellbook.ARCEUUS),
 	CATHERBY_TELEPORT("Catherby Teleport", items(ItemID.LUNAR_TABLET_CATHERBY_TELEPORT),
-		runes(ItemID.LAWRUNE, 3, ItemID.ASTRALRUNE, 3, ItemID.WATERRUNE, 10)),
+		runes(ItemID.LAWRUNE, 3, ItemID.ASTRALRUNE, 3, ItemID.WATERRUNE, 10), Spellbook.LUNAR),
 	CAMELOT_TELEPORT("Camelot Teleport", items(ItemID.POH_TABLET_CAMELOTTELEPORT),
-		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 5)),
+		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 5), Spellbook.STANDARD),
 	ARDOUGNE_TELEPORT("Ardougne Teleport", items(ItemID.POH_TABLET_ARDOUGNETELEPORT),
-		runes(ItemID.LAWRUNE, 2, ItemID.WATERRUNE, 2)),
+		runes(ItemID.LAWRUNE, 2, ItemID.WATERRUNE, 2), Spellbook.STANDARD),
 	FISHING_GUILD_TELEPORT("Fishing Guild Teleport", items(ItemID.LUNAR_TABLET_FISHING_GUILD_TELEPORT),
-		runes(ItemID.LAWRUNE, 3, ItemID.ASTRALRUNE, 3, ItemID.WATERRUNE, 10)),
+		runes(ItemID.LAWRUNE, 3, ItemID.ASTRALRUNE, 3, ItemID.WATERRUNE, 10), Spellbook.LUNAR),
 	FENKENSTRAINS_CASTLE_TELEPORT("Fenkenstrain's Castle Teleport", items(ItemID.TELETAB_FENK),
-		runes(ItemID.LAWRUNE, 1, ItemID.SOULRUNE, 1, ItemID.EARTHRUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.SOULRUNE, 1, ItemID.EARTHRUNE, 1), Spellbook.ARCEUUS),
 	KHARYRLL_TELEPORT("Kharyrll Teleport", items(ItemID.TABLET_KHARYLL),
-		runes(ItemID.LAWRUNE, 2, ItemID.BLOODRUNE, 1)),
+		runes(ItemID.LAWRUNE, 2, ItemID.BLOODRUNE, 1), Spellbook.ANCIENT),
 	BATTLEFRONT_TELEPORT("Battlefront Teleport", items(ItemID.TELETAB_BATTLEFRONT),
-		runes(ItemID.LAWRUNE, 1, ItemID.EARTHRUNE, 1, ItemID.FIRERUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.EARTHRUNE, 1, ItemID.FIRERUNE, 1), Spellbook.ARCEUUS),
 	CIVITAS_TELEPORT("Civitas illa Fortis Teleport", items(ItemID.POH_TABLET_FORTISTELEPORT),
-		runes(ItemID.LAWRUNE, 2, ItemID.EARTHRUNE, 1, ItemID.FIRERUNE, 1)),
+		runes(ItemID.LAWRUNE, 2, ItemID.EARTHRUNE, 1, ItemID.FIRERUNE, 1), Spellbook.STANDARD),
 	TROLLHEIM_TELEPORT("Trollheim Teleport", items(ItemID.NZONE_TELETAB_TROLLHEIM),
-		runes(ItemID.LAWRUNE, 2, ItemID.FIRERUNE, 2)),
+		runes(ItemID.LAWRUNE, 2, ItemID.FIRERUNE, 2), Spellbook.STANDARD),
 	HARMONY_TELEPORT("Harmony Island Teleport", items(ItemID.TELETAB_HARMONY),
-		runes(ItemID.LAWRUNE, 1, ItemID.NATURERUNE, 1, ItemID.SOULRUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.NATURERUNE, 1, ItemID.SOULRUNE, 1), Spellbook.ARCEUUS),
 	LUMBRIDGE_TELEPORT("Lumbridge Teleport", items(ItemID.POH_TABLET_LUMBRIDGETELEPORT),
-		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.EARTHRUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.EARTHRUNE, 1), Spellbook.STANDARD),
 	VARROCK_TELEPORT("Varrock Teleport", items(ItemID.POH_TABLET_VARROCKTELEPORT),
-		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.FIRERUNE, 1)),
+		runes(ItemID.LAWRUNE, 1, ItemID.AIRRUNE, 3, ItemID.FIRERUNE, 1), Spellbook.STANDARD),
 
 	// Tablets with no spell of their own: house tablets redirected to a portal, and clue scrolls
 	HOSIDIUS_TAB("Hosidius teleport", ItemID.NZONE_TELETAB_KOUREND),
@@ -176,24 +176,39 @@ public enum Teleport
 	 * Not carrying its items doesn't mean the player can't use it.
 	 */
 	private final boolean optional;
+	/**
+	 * The spellbook a spell is cast from; {@link Spellbook#ANY} for what isn't a spell.
+	 */
+	private final Spellbook spellbook;
 
 	Teleport(String label, Integer... itemIds)
 	{
-		this(label, Set.of(itemIds), Map.of(), false, false);
+		this(label, Set.of(itemIds), Map.of(), Spellbook.ANY, false, false);
 	}
 
-	Teleport(String label, Set<Integer> itemIds, Map<Integer, Integer> runes)
+	Teleport(String label, Set<Integer> itemIds, Map<Integer, Integer> runes, Spellbook spellbook)
 	{
-		this(label, itemIds, runes, false, false);
+		this(label, itemIds, runes, spellbook, false, false);
 	}
 
-	Teleport(String label, Set<Integer> itemIds, Map<Integer, Integer> runes, boolean viaHouse, boolean optional)
+	Teleport(String label, Set<Integer> itemIds, Map<Integer, Integer> runes, Spellbook spellbook, boolean viaHouse,
+		boolean optional)
 	{
 		this.label = label;
 		this.viaHouse = viaHouse;
 		this.itemIds = itemIds;
 		this.runes = runes;
+		this.spellbook = spellbook;
 		this.optional = optional;
+	}
+
+	/**
+	 * Whether the spell can be cast on a run meant for a spellbook. Teleports that aren't spells, and
+	 * runs on any spellbook, always can.
+	 */
+	boolean castableOn(Spellbook runSpellbook)
+	{
+		return spellbook.castableOn(runSpellbook);
 	}
 
 	/**

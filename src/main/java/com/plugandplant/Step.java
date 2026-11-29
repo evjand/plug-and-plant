@@ -19,6 +19,10 @@ public enum Step
 	REMOVE("Remove", new Color(0xB0, 0x8C, 0xF0)),
 	DIG("Dig up", new Color(0xE0, 0x5A, 0x4E)),
 	CLEAR("Clear", new Color(0xE0, 0x5A, 0x4E)),
+	/**
+	 * Cast Resurrect Crops on a dead patch.
+	 */
+	RESURRECT("Resurrect", new Color(0x9B, 0x59, 0xD0)),
 	CURE("Cure", new Color(0xE0, 0x5A, 0x4E)),
 	RAKE("Rake", new Color(0xE6, 0xC8, 0x3C)),
 	COMPOST("Compost", new Color(0xD9, 0x8E, 0x3A)),

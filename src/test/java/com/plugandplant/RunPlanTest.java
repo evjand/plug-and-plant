@@ -506,4 +506,57 @@ public class RunPlanTest
 		assertNull(planNoting(List.of(FarmLocation.FALADOR), Set.of(), Map.of(ItemID.UNIDENTIFIED_RANARR, 5), Set.of(FALADOR_HERB))
 			.getSteps().get(FALADOR_HERB));
 	}
+
+	private RunPlan planResurrecting(List<FarmLocation> stops, RunPreset preset, boolean canResurrect, Set<FarmPatch> resurrectedOnce)
+	{
+		RunPlan.Options options = new RunPlan.Options(preset, false, false, 99, Set.of(), true, canResurrect, resurrectedOnce);
+		return plan(stops, options);
+	}
+
+	@Test
+	public void aDeadPatchIsResurrectedWhileTheSpellCanBeCast()
+	{
+		set(FALADOR_HERB, PatchStatus.DEAD);
+		List<FarmLocation> stops = List.of(FarmLocation.FALADOR);
+
+		RunPlan casting = planResurrecting(stops, Presets.HERBS, true, Set.of());
+		assertEquals(Step.RESURRECT, casting.getSteps().get(FALADOR_HERB));
+		assertEquals(Set.of(FALADOR_HERB), casting.getResurrectable());
+		// The seed is still counted, for when the spell fails and the patch is cleared
+		assertTrue(casting.getToPlant().contains(FALADOR_HERB));
+
+		// Without the runes or the spellbook it is cleared, but the spell could still save it
+		RunPlan without = planResurrecting(stops, Presets.HERBS, false, Set.of());
+		assertEquals(Step.CLEAR, without.getSteps().get(FALADOR_HERB));
+		assertEquals(Set.of(FALADOR_HERB), without.getResurrectable());
+
+		// A run that doesn't use the spell just clears it
+		RunPlan off = plan(stops, HERBS);
+		assertEquals(Step.CLEAR, off.getSteps().get(FALADOR_HERB));
+		assertTrue(off.getResurrectable().isEmpty());
+	}
+
+	@Test
+	public void aCropBroughtBackOnceIsCleared()
+	{
+		set(FALADOR_HERB, PatchStatus.DEAD);
+		RunPlan plan = planResurrecting(List.of(FarmLocation.FALADOR), Presets.HERBS, true, Set.of(FALADOR_HERB));
+		assertEquals(Step.CLEAR, plan.getSteps().get(FALADOR_HERB));
+		assertTrue(plan.getResurrectable().isEmpty());
+	}
+
+	@Test
+	public void aDeadTendedPatchIsResurrectedWithoutSeedsToReplant()
+	{
+		set(FALADOR_HERB, PatchStatus.READY);
+		set(FALADOR_ALLOTMENT_1, PatchStatus.DEAD);
+		List<FarmLocation> stops = List.of(FarmLocation.FALADOR);
+		RunPreset allotments = Presets.herbs(true, false);
+
+		assertEquals(Step.RESURRECT, planResurrecting(stops, allotments, true, Set.of()).getSteps().get(FALADOR_ALLOTMENT_1));
+		// Without the spell, there is nothing to replant it with
+		RunPlan without = planResurrecting(stops, allotments, false, Set.of());
+		assertNull(without.getSteps().get(FALADOR_ALLOTMENT_1));
+		assertTrue(without.getWithoutSeeds().contains(FALADOR_ALLOTMENT_1));
+	}
 }

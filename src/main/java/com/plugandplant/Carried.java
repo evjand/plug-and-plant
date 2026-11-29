@@ -137,15 +137,26 @@ class Carried
 		{
 			return false;
 		}
+		return casts(teleport.getRunes()) > 0;
+	}
 
-		for (Map.Entry<Integer, Integer> rune : teleport.getRunes().entrySet())
+	/**
+	 * How many times the player can cast a spell that takes these runes, counted as for
+	 * {@link #has(Teleport)}; {@link Integer#MAX_VALUE} when equipment supplies them all.
+	 *
+	 * @param runes rune id to the amount one cast takes
+	 */
+	int casts(Map<Integer, Integer> runes)
+	{
+		int casts = Integer.MAX_VALUE;
+		for (Map.Entry<Integer, Integer> rune : runes.entrySet())
 		{
-			if (!unlimitedRunes.contains(rune.getKey()) && runes(rune.getKey()) < rune.getValue())
+			if (!unlimitedRunes.contains(rune.getKey()))
 			{
-				return false;
+				casts = Math.min(casts, runes(rune.getKey()) / rune.getValue());
 			}
 		}
-		return true;
+		return casts;
 	}
 
 	/**

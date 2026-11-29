@@ -30,6 +30,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -57,6 +58,7 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.Text;
 
 @Slf4j
 @PluginDescriptor(
@@ -204,6 +206,15 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	 * and their gardener paid.
 	 */
 	private final Set<FarmPatch> justPlanted = new HashSet<>();
+	/**
+	 * Dead patches the game has said were already brought back once by Resurrect Crops, until they
+	 * are cleared.
+	 */
+	private final Set<FarmPatch> resurrectedOnce = new HashSet<>();
+	/**
+	 * Dead patches the player has been told this run that Resurrect Crops could save.
+	 */
+	private final Set<FarmPatch> resurrectReminded = new HashSet<>();
 	private PanelState lastPanelState;
 	private int ticks;
 	private boolean timeTrackingActive;
@@ -274,6 +285,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			itemHighlightOverlay.setItems(Map.of(), Set.of());
 			checklistOverlay.setContent(null);
 			previousStatuses.clear();
+			resurrectedOnce.clear();
 			lastPanelState = null;
 		});
 	}
@@ -337,6 +349,35 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		{
 			refresh();
 		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM)
+		{
+			return;
+		}
+		if (!Text.removeTags(event.getMessage()).contains(ResurrectCrops.ALREADY_RESURRECTED))
+		{
+			return;
+		}
+
+		// The message doesn't say which patch, so it goes for the dead ones where the player stands
+		WorldPoint playerPoint = client.getLocalPlayer() == null ? null : Positions.of(client, client.getLocalPlayer());
+		if (playerPoint == null)
+		{
+			return;
+		}
+		Map<FarmPatch, PatchState> patches = patchTracker.readStates(Instant.now().getEpochSecond());
+		for (Map.Entry<FarmPatch, PatchState> entry : patches.entrySet())
+		{
+			if (entry.getValue().getStatus() == PatchStatus.DEAD && entry.getKey().getLocation().isNear(playerPoint, 0))
+			{
+				resurrectedOnce.add(entry.getKey());
+			}
+		}
+		refresh();
 	}
 
 	@Subscribe
@@ -445,6 +486,18 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	public void setRunOption(RunOption option, boolean on)
 	{
 		clientThread.invoke(() -> changePreset(preset -> option.set(preset, on)));
+	}
+
+	@Override
+	public void setSpellbook(Spellbook spellbook)
+	{
+		clientThread.invoke(() -> changePreset(preset -> preset.withSpellbook(spellbook)));
+	}
+
+	@Override
+	public void setResurrect(ResurrectCrops.Mode mode)
+	{
+		clientThread.invoke(() -> changePreset(preset -> preset.withResurrect(mode)));
 	}
 
 	@Override
@@ -606,15 +659,20 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		WorldPoint playerPoint = loggedIn && client.getLocalPlayer() != null ? Positions.of(client, client.getLocalPlayer()) : null;
 		FarmingContract contract = loggedIn ? contract() : null;
 		int farmingLevel = farmingLevel();
+		int magicLevel = magicLevel();
+		Spellbook spellbook = loggedIn ? Spellbook.fromVarbit(client.getVarbitValue(VarbitID.SPELLBOOK)) : null;
 
 		updateJustPlanted(patches, playerPoint);
+		resurrectedOnce.removeIf(patch -> patches.get(patch).getStatus() != PatchStatus.DEAD);
 
 		// The checklist goes by what the player wants; the steps by what they can do with what they carry
+		boolean resurrect = preset.usesResurrect(magicLevel);
 		RunPlan.Options wantedOptions = new RunPlan.Options(preset, preset.isCompost(), preset.isProtect(), farmingLevel,
-			preset.notedTypes());
+			preset.notedTypes(), resurrect, resurrect, Set.copyOf(resurrectedOnce));
 		boolean carryingCompost = carried.has(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED) || carried.hasAny(RunItems.COMPOST_BUCKETS);
+		boolean canResurrect = spellbook == Spellbook.ARCEUUS && carried.casts(ResurrectCrops.RUNES) > 0;
 		RunPlan.Options options = new RunPlan.Options(preset, preset.isCompost() && carryingCompost, preset.isProtect(),
-			farmingLevel, preset.notedTypes());
+			farmingLevel, preset.notedTypes(), resurrect, canResurrect, Set.copyOf(resurrectedOnce));
 
 		if (runActive && playerPoint != null)
 		{
@@ -631,7 +689,10 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			? plan
 			: RunPlan.of(stops, patches, composted, protectedTrees, justPlanted, wantedOptions, carried, contract);
 
-		bankFilter.setSpec(bankFilterSpec(preset, settings, stops, contract));
+		// A run that only reminds shows the runes once a patch the spell could save is known to be dead
+		boolean resurrectRunes = resurrect
+			&& (preset.getResurrect() == ResurrectCrops.Mode.BRING || !wanted.getResurrectable().isEmpty());
+		bankFilter.setSpec(bankFilterSpec(preset, settings, stops, contract, resurrectRunes));
 
 		// Patch data is per account and unavailable between worlds, so only judge the run while logged in
 		if (runActive && loggedIn)
@@ -665,8 +726,9 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 
 		List<ChecklistItem> checklist = List.copyOf(Checklist.build(wanted, patches, settings, carried,
 			new Checklist.Options(preset, preset.isCompost(), preset.isProtect(), preset.isVolcanicAsh(),
-				preset.isGraceful() ? gracefulPieces : List.of()),
+				preset.isGraceful() ? gracefulPieces : List.of(), spellbook, magicLevel),
 			contract));
+		remindToResurrect(plan, playerPoint, spellbook, carried);
 
 		updateHighlights(preset, plan, patches, carried, playerPoint, contract);
 		Set<Integer> produce = new HashSet<>();
@@ -693,7 +755,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			presetChoices.add(new PanelState.PresetChoice(each.getId(), each.getName()));
 		}
 		PanelState state = new PanelState(loggedIn, runActive, preset, presetChoices, patches, settings, new LinkedHashSet<>(stops), stopViews, checklist,
-			runOptions, contract == null ? null : contract.seedLabel() + " at the Farming Guild", farmingLevel, now / 60,
+			runOptions, contract == null ? null : contract.seedLabel() + " at the Farming Guild", farmingLevel, magicLevel, now / 60,
 			timeTrackingActive, shortestPathActive, bankTagsActive, config.alwaysShow(), config.neverShow());
 		if (!state.equals(lastPanelState))
 		{
@@ -713,6 +775,47 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			return Integer.MAX_VALUE;
 		}
 		return Math.max(client.getRealSkillLevel(Skill.FARMING), client.getBoostedSkillLevel(Skill.FARMING));
+	}
+
+	/**
+	 * The player's Magic level, boosts included, as a boost is enough to cast Resurrect Crops. Without
+	 * a player to ask, the spell counts as castable.
+	 */
+	private int magicLevel()
+	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			return Integer.MAX_VALUE;
+		}
+		return Math.max(client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC));
+	}
+
+	/**
+	 * At a dead patch the spell could save but the player can't cast it on, says so once a run, and
+	 * what it would take, so they can fetch the runes or change spellbook and come back.
+	 */
+	private void remindToResurrect(RunPlan plan, @Nullable WorldPoint playerPoint, @Nullable Spellbook spellbook,
+		Carried carried)
+	{
+		if (!runActive || playerPoint == null)
+		{
+			return;
+		}
+		for (FarmPatch patch : plan.getResurrectable())
+		{
+			if (plan.getSteps().get(patch) != Step.CLEAR || !patch.getLocation().isNear(playerPoint, 0)
+				|| !resurrectReminded.add(patch))
+			{
+				continue;
+			}
+			String name = patch.getName();
+			String what = patch.getLocation().getDisplayName() + " " + Character.toLowerCase(name.charAt(0)) + name.substring(1);
+			String needs = spellbook != Spellbook.ARCEUUS
+				? "switch to the Arceuus spellbook" + (carried.casts(ResurrectCrops.RUNES) > 0 ? "" : " and bring its runes")
+				: "bring 25 earth, 8 blood, 12 nature and 8 soul runes";
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
+				"The " + what + " is dead. Resurrect Crops could bring it back: " + needs + ".", null);
+		}
 	}
 
 	/**
@@ -877,7 +980,9 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		{
 			PatchStatus status = entry.getValue().getStatus();
 			PatchStatus previous = playerPoint == null ? null : previousStatuses.put(entry.getKey(), status);
-			if (runActive && status == PatchStatus.GROWING && previous != null && previous.leadsToReplanting())
+			// A crop brought back by Resurrect Crops grows on as it was, so it isn't newly planted
+			if (runActive && status == PatchStatus.GROWING && previous != null && previous.leadsToReplanting()
+				&& previous != PatchStatus.DEAD)
 			{
 				justPlanted.add(entry.getKey());
 			}
@@ -926,7 +1031,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 
 			Teleport choice = settings.get(location).getTeleport();
 			useHouse |= choice.isViaHouse();
-			useSpells |= choice.isSpell();
+			useSpells |= choice.isSpell() && choice.castableOn(preset.getSpellbook());
 			useFairyRings |= choice == Teleport.FAIRY_RING;
 		}
 
@@ -965,7 +1070,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	}
 
 	private BankFilterSpec bankFilterSpec(RunPreset preset, Map<FarmLocation, LocationSettings> settings,
-		Collection<FarmLocation> stops, @Nullable FarmingContract contract)
+		Collection<FarmLocation> stops, @Nullable FarmingContract contract, boolean resurrectRunes)
 	{
 		Map<BankSection, List<Integer>> sections = new EnumMap<>(BankSection.class);
 		List<Integer> equipment = new ArrayList<>(RunItems.EQUIPMENT);
@@ -1061,10 +1166,16 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 				Teleport choice = settings.get(location).getTeleport();
 				for (Teleport teleport : location.teleportsFor(choice))
 				{
-					teleportItems.addAll(location.itemsOnly(choice) ? teleport.getItemIds() : teleport.bankItemIds());
+					// A spell from another spellbook than the run's is only any use as a tablet
+					boolean itemsOnly = location.itemsOnly(choice) || !teleport.castableOn(preset.getSpellbook());
+					teleportItems.addAll(itemsOnly ? teleport.getItemIds() : teleport.bankItemIds());
 				}
 			}
 			sections.put(BankSection.TELEPORTS, List.copyOf(teleportItems));
+		}
+		if (resurrectRunes)
+		{
+			sections.put(BankSection.RESURRECT_CROPS, ResurrectCrops.bankItemIds());
 		}
 
 		// Anything that can be worn goes on top, to be taken and put on first
@@ -1094,6 +1205,9 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			case CURE:
 				// Trees are pruned rather than cured
 				return patch.getType().isTree() ? "Prune" : step.getLabel();
+			case CLEAR:
+				// The spell could save it, once the player can cast it
+				return plan.getResurrectable().contains(patch) ? "Clear or resurrect" : step.getLabel();
 			case PAY:
 				Sapling tree = patches.get(patch).getCrop();
 				return tree == null ? "Pay gardener" : "Pay " + tree.paymentLabel();
@@ -1529,6 +1643,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		workedStops.clear();
 		route = null;
 		justPlanted.clear();
+		resurrectReminded.clear();
 		router.clear();
 		bankFilter.close();
 	}

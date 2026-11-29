@@ -44,14 +44,35 @@ class RunPlan
 		 * The kinds of patch whose produce is noted at the tool leprechaun as a step.
 		 */
 		Set<PatchType> noted;
+		/**
+		 * Whether the run uses Resurrect Crops on dead patches, which takes the Magic level for it.
+		 */
+		boolean resurrect;
+		/**
+		 * Whether the player can cast Resurrect Crops now: on the Arceuus spellbook, with the runes.
+		 */
+		boolean canResurrect;
+		/**
+		 * Dead patches the game has said were already brought back once, which the spell can't save again.
+		 */
+		Set<FarmPatch> resurrectedOnce;
 
-		Options(RunPreset preset, boolean compost, boolean protect, int farmingLevel, Set<PatchType> noted)
+		Options(RunPreset preset, boolean compost, boolean protect, int farmingLevel, Set<PatchType> noted,
+			boolean resurrect, boolean canResurrect, Set<FarmPatch> resurrectedOnce)
 		{
 			this.preset = preset;
 			this.compost = compost;
 			this.protect = protect;
 			this.farmingLevel = farmingLevel;
 			this.noted = noted;
+			this.resurrect = resurrect;
+			this.canResurrect = canResurrect;
+			this.resurrectedOnce = resurrectedOnce;
+		}
+
+		Options(RunPreset preset, boolean compost, boolean protect, int farmingLevel, Set<PatchType> noted)
+		{
+			this(preset, compost, protect, farmingLevel, noted, false, false, Set.of());
 		}
 
 		Options(RunPreset preset, boolean compost, boolean protect, int farmingLevel)
@@ -112,6 +133,11 @@ class RunPlan
 	 * Allotment and flower patches left out because the player doesn't carry the seeds to replant them.
 	 */
 	Set<FarmPatch> withoutSeeds;
+	/**
+	 * Dead patches among {@link #steps} that Resurrect Crops could save: their step is
+	 * {@link Step#RESURRECT} while the player can cast it, {@link Step#CLEAR} otherwise.
+	 */
+	Set<FarmPatch> resurrectable;
 
 	/**
 	 * The stops with something left to do, in the order they were planned.
@@ -197,6 +223,7 @@ class RunPlan
 		Map<FarmPatch, Integer> seedsFor = new HashMap<>();
 		Map<FarmPatch, Integer> contractSeeds = new HashMap<>();
 		Set<FarmPatch> withoutSeeds = new LinkedHashSet<>();
+		Set<FarmPatch> resurrectable = new LinkedHashSet<>();
 
 		// A contract is grown on the run of its kind
 		Set<FarmPatch> contractPatches = new HashSet<>();
@@ -234,6 +261,9 @@ class RunPlan
 					}
 					spiritSlots--;
 				}
+				boolean canBeResurrected = status == PatchStatus.DEAD && options.isResurrect()
+					&& !options.getResurrectedOnce().contains(patch);
+				boolean resurrecting = canBeResurrected && options.isCanResurrect();
 				boolean replant = status.leadsToReplanting();
 				if (replant)
 				{
@@ -244,9 +274,10 @@ class RunPlan
 						seedsFor.put(patch, seed);
 					}
 					// The anchor patches are why the location is a stop, and a contract is a commitment, so
-					// those are planned whatever is carried; other patches only while seeds last
+					// those are planned whatever is carried; other patches only while seeds last, or while
+					// the spell can bring them back. Its seed is still counted, for when the spell fails.
 					boolean anchor = options.getPreset().role(patch) == PatchRole.VISIT;
-					if (seed == null && !seedBox && !anchor && !contractPatch)
+					if (seed == null && !seedBox && !anchor && !contractPatch && !resurrecting)
 					{
 						withoutSeeds.add(patch);
 						continue;
@@ -262,7 +293,7 @@ class RunPlan
 				{
 					payable.add(patch);
 				}
-				Step step = step(status, needsCompost, needsPayment && canPay, justPlanted.contains(patch));
+				Step step = step(status, needsCompost, needsPayment && canPay, justPlanted.contains(patch), resurrecting);
 				// A patch's produce is noted as its last step, before going on to the next patch with room to spare
 				if (step == null && justPlanted.contains(patch) && options.getNoted().contains(patch.getType())
 					&& location.hasToolLeprechaun() && carried.unnoted(patch.getType().produce()) > 0)
@@ -280,6 +311,10 @@ class RunPlan
 				}
 
 				steps.put(patch, step);
+				if (canBeResurrected)
+				{
+					resurrectable.add(patch);
+				}
 				if (replant)
 				{
 					toPlant.add(patch);
@@ -309,7 +344,8 @@ class RunPlan
 			Collections.unmodifiableSet(payable),
 			Collections.unmodifiableMap(seedsFor),
 			Collections.unmodifiableMap(contractSeeds),
-			Collections.unmodifiableSet(withoutSeeds));
+			Collections.unmodifiableSet(withoutSeeds),
+			Collections.unmodifiableSet(resurrectable));
 	}
 
 	/**
@@ -404,7 +440,8 @@ class RunPlan
 	}
 
 	@Nullable
-	private static Step step(PatchStatus status, boolean needsCompost, boolean needsPayment, boolean justPlanted)
+	private static Step step(PatchStatus status, boolean needsCompost, boolean needsPayment, boolean justPlanted,
+		boolean resurrecting)
 	{
 		switch (status)
 		{
@@ -417,7 +454,7 @@ class RunPlan
 			case STUMP:
 				return Step.DIG;
 			case DEAD:
-				return Step.CLEAR;
+				return resurrecting ? Step.RESURRECT : Step.CLEAR;
 			case DISEASED:
 				return Step.CURE;
 			case WEEDS:

@@ -32,6 +32,32 @@ final class Checklist
 		 * Every graceful piece's item ids, one list per piece, or empty to leave graceful out.
 		 */
 		List<List<Integer>> gracefulPieces;
+		/**
+		 * The spellbook the player is on, or null when it isn't known.
+		 */
+		@Nullable
+		Spellbook spellbook;
+		/**
+		 * The player's Magic level, boosts included, which decides whether they can cast Resurrect Crops.
+		 */
+		int magicLevel;
+
+		Options(RunPreset preset, boolean compost, boolean protect, boolean volcanicAsh, List<List<Integer>> gracefulPieces,
+			@Nullable Spellbook spellbook, int magicLevel)
+		{
+			this.preset = preset;
+			this.compost = compost;
+			this.protect = protect;
+			this.volcanicAsh = volcanicAsh;
+			this.gracefulPieces = gracefulPieces;
+			this.spellbook = spellbook;
+			this.magicLevel = magicLevel;
+		}
+
+		Options(RunPreset preset, boolean compost, boolean protect, boolean volcanicAsh, List<List<Integer>> gracefulPieces)
+		{
+			this(preset, compost, protect, volcanicAsh, gracefulPieces, null, 0);
+		}
 	}
 
 	private Checklist()
@@ -206,6 +232,9 @@ final class Checklist
 			items.add(tool("Magic secateurs", carried, List.of(ItemID.FAIRY_ENCHANTED_SECATEURS), false));
 		}
 
+		items.addAll(spellbookAndResurrect(plan, carried, options));
+
+		Spellbook runSpellbook = preset.getSpellbook();
 		for (FarmLocation location : plan.targets())
 		{
 			Teleport choice = settings.getOrDefault(location, LocationSettings.DEFAULT).getTeleport();
@@ -220,13 +249,18 @@ final class Checklist
 			String label = particular
 				? location.getDisplayName() + ": " + choice.getLabel()
 				: location.getDisplayName() + " teleport";
-			if (teleports.stream().anyMatch(teleport -> carried.has(teleport, itemsOnly)))
+			// A spell from another spellbook than the run's can only be used from its tablet
+			if (teleports.stream().anyMatch(teleport -> carried.has(teleport, itemsOnly || !teleport.castableOn(runSpellbook))))
 			{
 				items.add(new ChecklistItem(label, "Yes", ChecklistItem.State.GOOD));
 			}
 			else if (particular && !choice.isSpell() && !choice.isOptional())
 			{
 				items.add(new ChecklistItem(label, "Missing", ChecklistItem.State.MISSING));
+			}
+			else if (particular && choice.isSpell() && !choice.castableOn(runSpellbook))
+			{
+				items.add(new ChecklistItem(label, "No tablet", ChecklistItem.State.MISSING));
 			}
 			else
 			{
@@ -259,6 +293,56 @@ final class Checklist
 				ash > 0 ? ChecklistItem.State.GOOD : ChecklistItem.State.MISSING));
 		}
 
+		return items;
+	}
+
+	/**
+	 * The spellbook the run is meant for, and the runes for Resurrect Crops. A run that brings the
+	 * runes asks for them however few patches turn out dead, as that isn't known until the patches
+	 * are seen; one that only reminds asks once a patch the spell could save is known to be dead.
+	 */
+	private static List<ChecklistItem> spellbookAndResurrect(RunPlan plan, Carried carried, Options options)
+	{
+		List<ChecklistItem> items = new ArrayList<>();
+		RunPreset preset = options.getPreset();
+		Spellbook wanted = preset.wantedSpellbook(options.getMagicLevel());
+		if (wanted != null)
+		{
+			String label = wanted.getLabel() + " spellbook";
+			if (options.getSpellbook() == wanted)
+			{
+				items.add(new ChecklistItem(label, "Yes", ChecklistItem.State.GOOD));
+			}
+			else if (options.getSpellbook() == null)
+			{
+				items.add(new ChecklistItem(label, "Unknown", ChecklistItem.State.UNSURE));
+			}
+			else
+			{
+				items.add(new ChecklistItem(label, "On " + options.getSpellbook().getLabel(), ChecklistItem.State.MISSING));
+			}
+		}
+
+		if (!preset.usesResurrect(options.getMagicLevel()))
+		{
+			return items;
+		}
+		boolean bring = preset.getResurrect() == ResurrectCrops.Mode.BRING;
+		int dead = plan.getResurrectable().size();
+		if (!bring && dead == 0)
+		{
+			return items;
+		}
+
+		int casts = carried.casts(ResurrectCrops.RUNES);
+		int needed = Math.max(1, dead);
+		String value = dead == 0
+			? casts + (casts == 1 ? " cast" : " casts")
+			: casts + " / " + dead + (dead == 1 ? " cast" : " casts");
+		// Only a run that brings the runes is missing something without them
+		ChecklistItem.State state = casts >= needed ? ChecklistItem.State.GOOD
+			: bring ? ChecklistItem.State.MISSING : ChecklistItem.State.UNSURE;
+		items.add(new ChecklistItem("Resurrect Crops", value, state));
 		return items;
 	}
 

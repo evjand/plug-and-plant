@@ -52,6 +52,8 @@ class PresetStore
 		boolean volcanicAsh;
 		boolean noteHerbs;
 		boolean noteAllotmentsAndFlowers;
+		String spellbook;
+		String resurrect;
 	}
 
 	@Inject
@@ -224,6 +226,8 @@ class PresetStore
 		stored.volcanicAsh = preset.isVolcanicAsh();
 		stored.noteHerbs = preset.isNoteHerbs();
 		stored.noteAllotmentsAndFlowers = preset.isNoteAllotmentsAndFlowers();
+		stored.spellbook = preset.getSpellbook().name();
+		stored.resurrect = preset.getResurrect().name();
 		return stored;
 	}
 
@@ -289,10 +293,15 @@ class PresetStore
 			});
 		}
 
+		// Presets saved before these settings were added read as any spellbook, without the spell
+		Spellbook spellbook = parse(Spellbook.class, stored.spellbook);
+		ResurrectCrops.Mode resurrect = parse(ResurrectCrops.Mode.class, stored.resurrect);
+
 		return new RunPreset(stored.id == null ? "preset" : stored.id, stored.name == null ? "Run" : stored.name,
 			Collections.unmodifiableMap(roles), Collections.unmodifiableSet(disabled), Collections.unmodifiableMap(excluded),
 			stored.compost, stored.protect, stored.graceful, stored.volcanicAsh, stored.noteHerbs,
-			stored.noteAllotmentsAndFlowers);
+			stored.noteAllotmentsAndFlowers, spellbook == null ? Spellbook.ANY : spellbook,
+			resurrect == null ? ResurrectCrops.Mode.OFF : resurrect);
 	}
 
 	@Nullable
@@ -310,6 +319,14 @@ class PresetStore
 		{
 			return null;
 		}
+	}
+
+	/**
+	 * For tests: a preset read from how a version saved it.
+	 */
+	static RunPreset fromJson(Gson gson, String json)
+	{
+		return fromStored(gson.fromJson(json, Stored.class));
 	}
 
 	/**

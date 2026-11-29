@@ -64,6 +64,10 @@ class PanelState
 	 */
 	int farmingLevel;
 	/**
+	 * The player's Magic level, boosts included, which decides whether they can cast Resurrect Crops.
+	 */
+	int magicLevel;
+	/**
 	 * Unix time in whole minutes, so the state only changes when a countdown would.
 	 */
 	long nowMinutes;

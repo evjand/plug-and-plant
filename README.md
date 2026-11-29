@@ -54,8 +54,17 @@ The side panel says which of these are missing.
   spade rather than taken down by the gardener. Celastrus bark and crystal shards are harvested with an axe. A
   crystal tree can't get diseased, so there is no payment for it. The spirit tree gardener wants 5 monkey nuts, a
   monkey bar and a ground tooth, and the checklist counts each.
+- **Spellbook.** Each run can name the spellbook to be on for it. The checklist says whether you are on it, and a
+  teleport spell from another spellbook only counts as its tablet, in the checklist and the bank filter alike.
+- **Resurrect Crops.** With 78 Magic, a run can use the Arceuus spell on dead patches. "Remind me" says at a dead
+  patch that the spell could save it and what it would take, and from then on shows its runes in the bank filter, so
+  you can fetch them, change spellbook and come back. "Bring runes" asks for the runes and the Arceuus spellbook on
+  every run, which suits runs of valuable crops, and a dead patch's step is then Resurrect while you can cast it.
+  A failed cast clears the patch, which the run then replants; a crop brought back once can't be brought back
+  again, and the run clears it instead once the game says so. Staves, combination runes and the rune pouch count
+  towards the runes.
 - **Step-by-step highlights.** During a run each patch that needs something gets a box in the colour of its next
-  step: Harvest, Check health, Remove, Dig up, Clear, Cure or Prune, Rake, Compost, Plant, Pay or Note produce. The inventory items
+  step: Harvest, Check health, Remove, Dig up, Clear, Resurrect, Cure or Prune, Rake, Compost, Plant, Pay or Note produce. The inventory items
   the patches you are at need next are highlighted in the same colour.
 - **Checklist.** What to bring for the rest of the run, checked off against what you carry: seeds or saplings,
   payments, compost, tools and teleports. What is left to fetch comes first and what you have is tucked below.

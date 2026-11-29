@@ -27,6 +27,10 @@ enum BankSection
 	PAYMENTS("Gardener payments"),
 	TELEPORTS("Teleports"),
 	/**
+	 * The runes for Resurrect Crops, and what holds them or stands in for them.
+	 */
+	RESURRECT_CROPS("Resurrect Crops"),
+	/**
 	 * Items the player has listed to always be shown, which the filter wouldn't show otherwise.
 	 */
 	ALWAYS_SHOWN("Always shown"),

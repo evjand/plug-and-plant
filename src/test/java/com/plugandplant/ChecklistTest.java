@@ -54,8 +54,9 @@ public class ChecklistTest
 			}
 		}
 		Carried carried = new Carried(items, pouchRunes, unlimitedRunes, stored, seedBoxUnknown);
+		boolean resurrect = preset.usesResurrect(options.getMagicLevel());
 		RunPlan plan = RunPlan.of(stops, states, Set.of(), Set.of(), justPlanted,
-			new RunPlan.Options(preset, options.isCompost(), options.isProtect(), 99),
+			new RunPlan.Options(preset, options.isCompost(), options.isProtect(), 99, Set.of(), resurrect, false, Set.of()),
 			carried, contract);
 		return Checklist.build(plan, states, settings, carried, options, contract);
 	}
@@ -442,5 +443,107 @@ public class ChecklistTest
 		assertEquals(new ChecklistItem("Axe", "Not carried", ChecklistItem.State.MISSING), find(checklist, "Axe"));
 		assertTrue(checklist.stream().noneMatch(item -> item.getLabel().startsWith("Pay")));
 		assertNull(find(checklist, "Coins"));
+	}
+
+	private static Checklist.Options magic(RunPreset preset, Spellbook spellbook, int magicLevel)
+	{
+		return new Checklist.Options(preset, false, false, false, List.of(), spellbook, magicLevel);
+	}
+
+	private void resurrectRunes(int casts)
+	{
+		items.put(ItemID.EARTHRUNE, 25 * casts);
+		items.put(ItemID.BLOODRUNE, 8 * casts);
+		items.put(ItemID.NATURERUNE, 12 * casts);
+		items.put(ItemID.SOULRUNE, 8 * casts);
+	}
+
+	@Test
+	public void bringingResurrectCropsAsksForItsRunesAndSpellbook()
+	{
+		ready(FarmLocation.FALADOR.patches(PatchType.HERB).get(0));
+		RunPreset bring = Presets.HERBS.withResurrect(ResurrectCrops.Mode.BRING);
+
+		List<ChecklistItem> checklist = build(magic(bring, Spellbook.STANDARD, 80));
+		assertEquals(new ChecklistItem("Arceuus spellbook", "On Standard", ChecklistItem.State.MISSING), find(checklist, "Arceuus spellbook"));
+		assertEquals(new ChecklistItem("Resurrect Crops", "0 casts", ChecklistItem.State.MISSING), find(checklist, "Resurrect Crops"));
+
+		resurrectRunes(2);
+		checklist = build(magic(bring, Spellbook.ARCEUUS, 80));
+		assertEquals(new ChecklistItem("Arceuus spellbook", "Yes", ChecklistItem.State.GOOD), find(checklist, "Arceuus spellbook"));
+		assertEquals(new ChecklistItem("Resurrect Crops", "2 casts", ChecklistItem.State.GOOD), find(checklist, "Resurrect Crops"));
+	}
+
+	@Test
+	public void anEarthStaffCoversResurrectCropsEarthRunes()
+	{
+		ready(FarmLocation.FALADOR.patches(PatchType.HERB).get(0));
+		// Two casts' worth, with the earth runes from a staff and half the soul runes in the pouch
+		resurrectRunes(2);
+		items.remove(ItemID.EARTHRUNE);
+		unlimitedRunes.add(ItemID.EARTHRUNE);
+		items.put(ItemID.SOULRUNE, 8);
+		pouchRunes.put(ItemID.SOULRUNE, 8);
+
+		assertEquals("2 casts", find(build(magic(Presets.HERBS.withResurrect(ResurrectCrops.Mode.BRING), Spellbook.ARCEUUS, 99)),
+			"Resurrect Crops").getValue());
+	}
+
+	@Test
+	public void remindingAsksForTheRunesOnceAPatchIsKnownDead()
+	{
+		FarmPatch herb = FarmLocation.FALADOR.patches(PatchType.HERB).get(0);
+		RunPreset remind = Presets.HERBS.withResurrect(ResurrectCrops.Mode.REMIND);
+
+		ready(herb);
+		List<ChecklistItem> checklist = build(magic(remind, Spellbook.STANDARD, 99));
+		assertNull(find(checklist, "Resurrect Crops"));
+		assertNull(find(checklist, "Arceuus spellbook"));
+
+		// Without the runes, not having them is up to the player
+		ready(herb, PatchStatus.DEAD);
+		assertEquals(new ChecklistItem("Resurrect Crops", "0 / 1 cast", ChecklistItem.State.UNSURE),
+			find(build(magic(remind, Spellbook.STANDARD, 99)), "Resurrect Crops"));
+	}
+
+	@Test
+	public void resurrectCropsIsLeftOutWithoutTheMagicLevel()
+	{
+		ready(FarmLocation.FALADOR.patches(PatchType.HERB).get(0), PatchStatus.DEAD);
+		List<ChecklistItem> checklist = build(magic(Presets.HERBS.withResurrect(ResurrectCrops.Mode.BRING), Spellbook.STANDARD, 77));
+		assertNull(find(checklist, "Resurrect Crops"));
+		assertNull(find(checklist, "Arceuus spellbook"));
+	}
+
+	@Test
+	public void theRunsSpellbookIsAskedFor()
+	{
+		ready(FarmLocation.FALADOR.patches(PatchType.HERB).get(0));
+		RunPreset lunar = Presets.HERBS.withSpellbook(Spellbook.LUNAR);
+
+		assertEquals(new ChecklistItem("Lunar spellbook", "Yes", ChecklistItem.State.GOOD),
+			find(build(magic(lunar, Spellbook.LUNAR, 1)), "Lunar spellbook"));
+		assertEquals(new ChecklistItem("Lunar spellbook", "Unknown", ChecklistItem.State.UNSURE),
+			find(build(magic(lunar, null, 1)), "Lunar spellbook"));
+	}
+
+	@Test
+	public void aSpellFromAnotherSpellbookTakesItsTablet()
+	{
+		ready(FarmLocation.FALADOR.patches(PatchType.HERB).get(0));
+		settings.put(FarmLocation.FALADOR, new LocationSettings(true, Teleport.FALADOR_TELEPORT));
+		items.put(ItemID.LAWRUNE, 1);
+		items.put(ItemID.AIRRUNE, 3);
+		items.put(ItemID.WATERRUNE, 1);
+		RunPreset arceuus = Presets.HERBS.withSpellbook(Spellbook.ARCEUUS);
+
+		// Falador Teleport is a standard spell, so its runes are no use on an Arceuus run
+		assertEquals(new ChecklistItem("Falador: Falador Teleport", "No tablet", ChecklistItem.State.MISSING),
+			find(build(magic(arceuus, Spellbook.ARCEUUS, 1)), "Falador: Falador Teleport"));
+		assertEquals(ChecklistItem.State.GOOD,
+			find(build(magic(Presets.HERBS.withSpellbook(Spellbook.STANDARD), Spellbook.STANDARD, 1)), "Falador: Falador Teleport").getState());
+
+		items.put(ItemID.POH_TABLET_FALADORTELEPORT, 1);
+		assertEquals(ChecklistItem.State.GOOD, find(build(magic(arceuus, Spellbook.ARCEUUS, 1)), "Falador: Falador Teleport").getState());
 	}
 }

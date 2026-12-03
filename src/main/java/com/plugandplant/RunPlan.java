@@ -260,6 +260,12 @@ class RunPlan
 				}
 
 				PatchStatus status = states.getOrDefault(patch, PatchState.UNKNOWN).getStatus();
+				// A patch Time Tracking hasn't seen is looked at if it is why the stop is made, and otherwise
+				// left until the player is there and its state is known
+				if (status == PatchStatus.UNKNOWN && !contractPatch && options.getPreset().role(patch) != PatchRole.VISIT)
+				{
+					continue;
+				}
 				if (patch.getType().isCompostBin())
 				{
 					Step step = binStep(status, carried, options.getPreset().role(patch) == PatchRole.VISIT);
@@ -415,7 +421,7 @@ class RunPlan
 	 */
 	static boolean takesSpiritSlot(FarmPatch patch, PatchStatus status)
 	{
-		return patch.getType() == PatchType.SPIRIT_TREE && status.needsVisit() && !holdsTree(status);
+		return patch.getType() == PatchType.SPIRIT_TREE && status.leadsToReplanting() && !holdsTree(status);
 	}
 
 	/**
@@ -468,6 +474,8 @@ class RunPlan
 		{
 			case READY:
 				return anchor || carried.hasAny(RunItems.COMPOST_BIN_BUCKETS) ? Step.HARVEST : null;
+			case UNKNOWN:
+				return Step.LOOK;
 			case FULL:
 				return Step.CLOSE;
 			case BIN_EMPTY:
@@ -484,6 +492,8 @@ class RunPlan
 	{
 		switch (status)
 		{
+			case UNKNOWN:
+				return Step.LOOK;
 			case READY:
 				return Step.HARVEST;
 			case CHECK_HEALTH:

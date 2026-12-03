@@ -271,10 +271,15 @@ class RunPreset
 	}
 
 	/**
-	 * Where the run goes to at a location: its first anchor patch.
+	 * Where the run goes to at a location: its entrance, for an underwater one, otherwise its first
+	 * anchor patch.
 	 */
 	WorldPoint pointFor(FarmLocation location)
 	{
+		if (location.getEntrance() != null)
+		{
+			return location.getEntrance();
+		}
 		List<FarmPatch> anchors = anchors(location);
 		return (anchors.isEmpty() ? location.getPatches() : anchors).get(0).getPoint();
 	}

@@ -11,6 +11,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum Step
 {
+	/**
+	 * Go to a patch Time Tracking has no data for, so it sees what is there.
+	 */
+	LOOK("Look at patch", new Color(0xC8, 0xC8, 0xC8)),
 	HARVEST("Harvest", new Color(0x4C, 0xD9, 0x64)),
 	CHECK_HEALTH("Check health", new Color(0x4C, 0xD9, 0x64)),
 	/**

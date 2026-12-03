@@ -195,21 +195,22 @@ public enum FarmLocation
 			NpcID.FARMING_GARDENER_CACTUS),
 		Teleport.AMULET_OF_GLORY, Teleport.RING_OF_DUELING),
 	// Dived to from the rowboat off the north of Fossil Island; the gear is only advised, as the
-	// patches are near the surface
+	// patches are near the surface. Shortest Path knows the rowboat but not the dive, so routes end there
 	FOSSIL_ISLAND_UNDERWATER("Fossil Island underwater", 20,
-		new Patches(15008).underwater(Diving.ADVISED)
+		new Patches(15008).underwater(Diving.ADVISED).enteredFrom(new WorldPoint(3734, 3893, 0))
 			.patch(PatchType.SEAWEED, "North seaweed patch", VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3730, 10271, 0),
 				NpcID.FOSSIL_GARDENER_UNDERWATER)
 			.patch(PatchType.SEAWEED, "South seaweed patch", VarbitID.FARMING_TRANSMIT_B, new WorldPoint(3730, 10271, 0),
 				NpcID.FOSSIL_GARDENER_UNDERWATER),
 		Teleport.DIGSITE_PENDANT),
-	// Beneath the Great Conch's eastern coast, which takes Troubled Tortugans; Time Tracking files the
-	// nurseries under the Summer Shore's region
+	// Beneath the Great Conch's eastern coast, down the steps at the end of its dock, which takes Troubled
+	// Tortugans; Time Tracking files the nurseries under the Summer Shore's region. Routes end at the steps,
+	// which Shortest Path only takes down with the diving gear
 	CORAL_NURSERIES("Coral Nurseries", 20,
-		new Patches(12581).underwater(Diving.REQUIRED)
-			.patch(PatchType.CORAL, "East coral nursery", VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3296, 8861, 0),
+		new Patches(12581).underwater(Diving.REQUIRED).enteredFrom(new WorldPoint(3271, 2463, 0))
+			.patch(PatchType.CORAL, "East coral nursery", VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3296, 8861, 1),
 				NpcID.TORTUGAN_CORAL_FARMER)
-			.patch(PatchType.CORAL, "West coral nursery", VarbitID.FARMING_TRANSMIT_B, new WorldPoint(3296, 8861, 0),
+			.patch(PatchType.CORAL, "West coral nursery", VarbitID.FARMING_TRANSMIT_B, new WorldPoint(3296, 8861, 1),
 				NpcID.TORTUGAN_CORAL_FARMER),
 		Teleport.FAIRY_RING, Teleport.SAILORS_AMULET),
 
@@ -297,10 +298,17 @@ public enum FarmLocation
 	 */
 	private final List<Teleport> teleports;
 	private final Diving diving;
+	/**
+	 * Where routes lead to reach the location, when that isn't its patches: the way down to an
+	 * underwater one. Null to go to the patches themselves.
+	 */
+	@Nullable
+	private final WorldPoint entrance;
 
 	FarmLocation(String displayName, int radius, Patches patches, Teleport... teleports)
 	{
 		this.diving = patches.diving;
+		this.entrance = patches.entrance;
 		this.displayName = displayName;
 		this.radius = radius;
 		this.teleports = List.of(teleports);
@@ -369,12 +377,21 @@ public enum FarmLocation
 		for (FarmPatch patch : patches)
 		{
 			WorldPoint point = patch.getPoint();
-			if (other.getPlane() == point.getPlane() && other.distanceTo2D(point) <= radius + slack)
+			if (onSamePlane(other, point) && other.distanceTo2D(point) <= radius + slack)
 			{
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether two points are on the same level of the map. An underwater area's patches are matched on
+	 * any level, as none other is near them, and which one the game puts them on isn't certain.
+	 */
+	boolean onSamePlane(WorldPoint a, WorldPoint b)
+	{
+		return diving != Diving.NONE || a.getPlane() == b.getPlane();
 	}
 
 	/**
@@ -473,6 +490,8 @@ public enum FarmLocation
 		private int binVarbit = -1;
 		private boolean bigBin;
 		private Diving diving = Diving.NONE;
+		@Nullable
+		private WorldPoint entrance;
 
 		Patches(int region)
 		{
@@ -517,6 +536,15 @@ public enum FarmLocation
 		Patches underwater(Diving diving)
 		{
 			this.diving = diving;
+			return this;
+		}
+
+		/**
+		 * Where routes lead to reach the location's patches.
+		 */
+		Patches enteredFrom(WorldPoint entrance)
+		{
+			this.entrance = entrance;
 			return this;
 		}
 

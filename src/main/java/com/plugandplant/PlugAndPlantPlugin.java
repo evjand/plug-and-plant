@@ -1263,6 +1263,25 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		}
 	}
 
+	/**
+	 * What a gardener is to be paid. One who looks after several patches has a Pay option for each, such
+	 * as Mernia's "Pay (north)" and "Pay (south)", so the label says which, by the first word of its name.
+	 */
+	static String gardenerPayLabel(FarmPatch patch, RunPlan plan, Map<FarmPatch, PatchState> patches,
+		@Nullable FarmingContract contract)
+	{
+		String label = stepLabel(patch, Step.PAY, plan, patches, contract);
+		long looked = patch.getLocation().getPatches().stream()
+			.filter(other -> other.getGardener() == patch.getGardener() && other.getType().isProtectable())
+			.count();
+		if (looked < 2)
+		{
+			return label;
+		}
+		String which = patch.getName().split(" ")[0].toLowerCase();
+		return "Pay (" + which + "):" + label.substring("Pay".length());
+	}
+
 	private void updateHighlights(RunPreset preset, RunPlan plan, Map<FarmPatch, PatchState> patches, Carried carried,
 		@Nullable WorldPoint playerPoint, @Nullable FarmingContract contract)
 	{
@@ -1301,7 +1320,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			if (payable != null)
 			{
 				npcHighlights.add(new PatchOverlay.NpcHighlight(entry.getKey(), Step.PAY.getColor(),
-					stepLabel(payable, Step.PAY, plan, patches, contract)));
+					gardenerPayLabel(payable, plan, patches, contract)));
 			}
 			else if (step == Step.REMOVE && patch.getType().isRemovedForCoins())
 			{

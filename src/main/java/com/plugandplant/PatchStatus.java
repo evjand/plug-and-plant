@@ -40,9 +40,9 @@ public enum PatchStatus
 	FULL("Full", true),
 	GROWING("Growing", false),
 	/**
-	 * Time Tracking has never seen this patch on this account.
+	 * Time Tracking has never seen this patch on this account, so a run goes to look at it.
 	 */
-	UNKNOWN("No data", false);
+	UNKNOWN("No data", true);
 
 	@Getter
 	private final String label;
@@ -58,10 +58,11 @@ public enum PatchStatus
 
 	/**
 	 * Whether whatever is in the patch makes way for a new crop: everything that needs a visit but
-	 * a crop that only needs curing, and a compost bin waiting to be closed.
+	 * a crop that only needs curing, a compost bin waiting to be closed, and a patch whose state isn't
+	 * known until it is looked at.
 	 */
 	boolean leadsToReplanting()
 	{
-		return needsVisit && this != DISEASED && this != FULL;
+		return needsVisit && this != DISEASED && this != FULL && this != UNKNOWN;
 	}
 }

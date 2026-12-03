@@ -127,13 +127,16 @@ can't be finished, its "Skip stop" button leaves it out of the rest of the run.
 
 ## Limitations
 - Patches you haven't visited since they last changed are as Time Tracking predicts them.
+- A patch Time Tracking has never seen on your account is a stop on a run that visits for its kind, with a "Look at
+  patch" step, so Time Tracking learns its state. Untick a location in its card if you can't get there.
+- Routes to the underwater patches end where you go down: the rowboat's island off Fossil Island, as Shortest Path
+  doesn't know the dive, and the steps at the end of the Great Conch's dock.
 - Tree Gnome Village has no teleport item; pick the fairy ring, or let Shortest Path route there by spirit tree.
 - The hardwood patch at Anglers' Retreat isn't included, as it is only reached by boat.
 - Anima and hespori patches aren't part of a run.
 - Time Tracking can't tell a vine patch treated with saltpetre from one that isn't, so the checklist asks for
   saltpetre for every vine to plant. A vine that has died once its grapes are picked isn't known to it either.
 - The Coral Nurseries take Troubled Tortugans, which the plugin doesn't check, as with Locus Oasis and its quest.
-  Shortest Path may not know the way underwater.
 
 ## Development
 Run a development client with the plugin loaded:

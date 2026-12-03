@@ -173,7 +173,7 @@ class Gardeners
 
 			for (FarmPatch patch : location.getPatches())
 			{
-				if (!patch.getType().isProtectable() || point.getPlane() != patch.getPoint().getPlane())
+				if (!patch.getType().isProtectable() || !location.onSamePlane(point, patch.getPoint()))
 				{
 					continue;
 				}

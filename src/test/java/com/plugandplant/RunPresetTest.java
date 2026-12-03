@@ -5,8 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.runelite.api.coords.WorldPoint;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -70,8 +72,8 @@ public class RunPresetTest
 		assertEquals(List.of(GUILD_HERB), tend.anchors(FarmLocation.FARMING_GUILD));
 		assertTrue(visit.anchors(FarmLocation.FARMING_GUILD).contains(GUILD_FLOWER));
 		// Tended flowers need seeds; ones visited for are planned whatever is carried
-		assertTrue(plan(tend, PatchStatus.READY, GUILD_FLOWER).getSteps().isEmpty());
-		assertEquals(Set.of(GUILD_FLOWER), plan(visit, PatchStatus.READY, GUILD_FLOWER).getSteps().keySet());
+		assertNull(plan(tend, PatchStatus.READY, GUILD_FLOWER).getSteps().get(GUILD_FLOWER));
+		assertEquals(Step.HARVEST, plan(visit, PatchStatus.READY, GUILD_FLOWER).getSteps().get(GUILD_FLOWER));
 	}
 
 	@Test
@@ -146,5 +148,20 @@ public class RunPresetTest
 		assertEquals(Set.of(PatchType.HERB), all.notedTypes());
 		assertEquals(Set.of(PatchType.HERB, PatchType.ALLOTMENT, PatchType.FLOWER),
 			all.withNoteAllotmentsAndFlowers(true).notedTypes());
+	}
+
+	@Test
+	public void underwaterStopsAreReachedFromTheirEntranceOnAnyLevel()
+	{
+		RunPreset coral = Presets.only(PatchType.CORAL);
+		// Routes end at the Great Conch's steps, not underwater where Shortest Path can't plan to
+		assertEquals(new WorldPoint(3271, 2463, 0), coral.pointFor(FarmLocation.CORAL_NURSERIES));
+		assertEquals(new WorldPoint(3734, 3893, 0),
+			Presets.only(PatchType.SEAWEED).pointFor(FarmLocation.FOSSIL_ISLAND_UNDERWATER));
+		// The player counts as there whichever level the game puts them on
+		assertTrue(FarmLocation.FOSSIL_ISLAND_UNDERWATER.isNear(new WorldPoint(3732, 10270, 1), 0));
+		assertTrue(FarmLocation.CORAL_NURSERIES.isNear(new WorldPoint(3290, 8866, 1), 0));
+		// Elsewhere levels still count
+		assertFalse(FarmLocation.FALADOR.isNear(new WorldPoint(3058, 3311, 1), 0));
 	}
 }

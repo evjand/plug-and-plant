@@ -76,7 +76,22 @@ public class RunPlanTest
 		assertEquals(Step.RAKE, plan.getSteps().get(FarmLocation.MORYTANIA.patches(PatchType.HERB).get(0)));
 		assertEquals(Step.PLANT, plan.getSteps().get(FarmLocation.HOSIDIUS.patches(PatchType.HERB).get(0)));
 		assertNull(plan.getSteps().get(FarmLocation.FARMING_GUILD.patches(PatchType.HERB).get(0)));
-		assertNull(plan.getSteps().get(FarmLocation.WEISS.patches(PatchType.HERB).get(0)));
+		// Time Tracking has never seen Weiss's herb patch, so the run goes to look at it
+		assertEquals(Step.LOOK, plan.getSteps().get(FarmLocation.WEISS.patches(PatchType.HERB).get(0)));
+	}
+
+	@Test
+	public void aPatchWithNoDataIsLookedAtOnlyIfTheRunVisitsForIt()
+	{
+		List<FarmLocation> stops = List.of(FarmLocation.FALADOR);
+		set(FALADOR_HERB, PatchStatus.GROWING);
+		// Allotments tended while there are left until their state is known on arrival
+		assertNull(plan(stops, EVERYTHING).getSteps().get(FALADOR_ALLOTMENT_1));
+		RunPlan visiting = plan(stops, new RunPlan.Options(Presets.herbs(false, false).withRole(PatchType.ALLOTMENT, PatchRole.VISIT),
+			false, false, 99));
+		assertEquals(Step.LOOK, visiting.getSteps().get(FALADOR_ALLOTMENT_1));
+		// Nothing is set aside to plant in it, as what it needs isn't known
+		assertFalse(visiting.getToPlant().contains(FALADOR_ALLOTMENT_1));
 	}
 
 	@Test
@@ -645,7 +660,7 @@ public class RunPlanTest
 
 		// Rotting, there is nothing to do
 		set(FALADOR_BIN, PatchStatus.GROWING);
-		assertTrue(planBins(PatchRole.VISIT, Map.of(ItemID.WEEDS, 3)).getSteps().isEmpty());
+		assertNull(planBins(PatchRole.VISIT, Map.of(ItemID.WEEDS, 3)).getSteps().get(FALADOR_BIN));
 	}
 
 	private static final FarmPatch EAST_CORAL = FarmLocation.CORAL_NURSERIES.patches(PatchType.CORAL).get(0);
@@ -720,5 +735,23 @@ public class RunPlanTest
 			FarmingContract.WHITEBERRY);
 		assertEquals(Integer.valueOf(ItemID.WHITEBERRY_BUSH_SEED), bushes.getContractSeeds().get(guildBush));
 		assertNull(plan(stops, HERBS, Set.of(), Set.of(), FarmingContract.WHITEBERRY).getSteps().get(guildBush));
+	}
+
+	@Test
+	public void aGardenerWithSeveralPatchesIsToldWhichToPayFor()
+	{
+		List<FarmPatch> seaweed = FarmLocation.FOSSIL_ISLAND_UNDERWATER.patches(PatchType.SEAWEED);
+		FarmPatch south = seaweed.get(1);
+		states.put(seaweed.get(0), new PatchState(PatchStatus.GROWING, 123, Sapling.SEAWEED));
+		states.put(south, new PatchState(PatchStatus.GROWING, 123, Sapling.SEAWEED));
+		carried.put(ItemID.FOSSIL_NUMULITE, 200);
+		RunPlan plan = plan(List.of(FarmLocation.FOSSIL_ISLAND_UNDERWATER), new RunPlan.Options(Presets.only(PatchType.SEAWEED), false, true, 99),
+			Set.of(), Set.of(), Set.of(south), null);
+
+		assertEquals("Pay (south): 200 numulites", PlugAndPlantPlugin.gardenerPayLabel(south, plan, states, null));
+
+		// A gardener with one patch is paid as before
+		states.put(CHAMPIONS_BUSH, new PatchState(PatchStatus.GROWING, 123, Sapling.CADAVABERRY));
+		assertEquals("Pay 3 baskets of tomatoes", PlugAndPlantPlugin.gardenerPayLabel(CHAMPIONS_BUSH, plan, states, null));
 	}
 }

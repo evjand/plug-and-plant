@@ -39,7 +39,7 @@ class PatchTracker
 			for (FarmPatch patch : location.getPatches())
 			{
 				String stored = configManager.getRSProfileConfiguration(TIME_TRACKING_GROUP, patch.timeTrackingKey());
-				states.put(patch, PatchDecoder.predict(patch.getType(), stored, now, offsetPrecision, offset));
+				states.put(patch, PatchDecoder.predict(patch.getType(), patch.stateTable(), stored, now, offsetPrecision, offset));
 			}
 		}
 		return states;

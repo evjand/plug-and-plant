@@ -1064,7 +1064,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		Map<Integer, Integer> seeds = new HashMap<>();
 		for (int seed : type.getSeeds())
 		{
-			seeds.put(seed, type.getSeedsPerPatch());
+			seeds.put(seed, type.seedsPerPatch(seed));
 		}
 		return seeds;
 	}
@@ -1094,10 +1094,37 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		{
 			sections.put(BankSection.FRUIT_TREE_SAPLINGS, RunItems.FRUIT_TREE_SAPLINGS);
 		}
+		List<Integer> exoticSeeds = new ArrayList<>();
+		Set<Integer> payments = new LinkedHashSet<>();
+		for (PatchType type : RunPreset.TYPES)
+		{
+			if (!preset.includes(type))
+			{
+				continue;
+			}
+			if (type.group() == PatchGroup.EXOTIC)
+			{
+				exoticSeeds.addAll(type.getSeeds());
+			}
+			for (Sapling crop : type.isProtectable() ? type.getCrops() : new Sapling[0])
+			{
+				for (Sapling.Payment payment : crop == null ? List.<Sapling.Payment>of() : crop.getPayments())
+				{
+					payments.add(payment.getItem());
+				}
+			}
+		}
+		if (!exoticSeeds.isEmpty())
+		{
+			sections.put(BankSection.EXOTIC_SEEDS, exoticSeeds);
+		}
+		if (preset.isProtect() && !payments.isEmpty())
+		{
+			sections.put(BankSection.PAYMENTS, List.copyOf(payments));
+		}
 		if (preset.includesTrees())
 		{
 			List<Integer> specialSaplings = new ArrayList<>();
-			Set<Integer> payments = new LinkedHashSet<>();
 			List<Integer> growing = new ArrayList<>();
 			for (PatchType type : RunPreset.TYPES)
 			{
@@ -1109,13 +1136,6 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 				{
 					specialSaplings.addAll(type.getSeeds());
 				}
-				for (Sapling crop : type.getCrops())
-				{
-					for (Sapling.Payment payment : crop == null ? List.<Sapling.Payment>of() : crop.getPayments())
-					{
-						payments.add(payment.getItem());
-					}
-				}
 				growing.addAll(type.getSaplingSeeds());
 				// Celastrus bark and crystal shards are cut from the tree
 				if (type.harvestItems() == RunItems.AXES)
@@ -1126,10 +1146,6 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			if (!specialSaplings.isEmpty())
 			{
 				sections.put(BankSection.SPECIAL_SAPLINGS, specialSaplings);
-			}
-			if (preset.isProtect() && !payments.isEmpty())
-			{
-				sections.put(BankSection.PAYMENTS, List.copyOf(payments));
 			}
 			equipment.addAll(RunItems.TREE_EQUIPMENT);
 			growing.addAll(RunItems.GROWING_TOOLS);
@@ -1154,6 +1170,19 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		if (preset.isVolcanicAsh())
 		{
 			equipment.add(ItemID.FOSSIL_VOLCANIC_ASH);
+		}
+		if (preset.includes(PatchType.COMPOST_BIN))
+		{
+			equipment.addAll(RunItems.COMPOST_BIN_BUCKETS);
+		}
+		if (preset.includes(PatchType.GRAPES))
+		{
+			equipment.addAll(RunItems.VINE_TREATMENT);
+		}
+		if (preset.includes(PatchType.SEAWEED) || preset.includes(PatchType.CORAL))
+		{
+			equipment.add(ItemID.MEDALLION_OF_THE_DEEP);
+			equipment.addAll(RunItems.DIVING_SET);
 		}
 		sections.put(BankSection.EQUIPMENT, equipment);
 
@@ -1201,10 +1230,28 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		switch (step)
 		{
 			case PLANT:
+				if (patch.getType() == PatchType.GRAPES)
+				{
+					// A vine patch is treated first, if it hasn't been already
+					return "Saltpetre and plant";
+				}
 				return contract != null && plan.getContractSeeds().containsKey(patch) ? "Plant " + contract.getName() : step.getLabel();
 			case CURE:
-				// Trees are pruned rather than cured
-				return patch.getType().isTree() ? "Prune" : step.getLabel();
+				// Trees and coral are pruned rather than cured
+				return patch.getType().isPruned() ? "Prune" : step.getLabel();
+			case HARVEST:
+				return patch.getType().isCompostBin() ? "Take compost" : step.getLabel();
+			case FILL:
+				return "Fill bin";
+			case CLOSE:
+				return "Close bin";
+			case REMOVE:
+				// A cactus whose health has been checked is cleared to plant the next, and a bush dug up
+				if (patch.getType() == PatchType.CACTUS)
+				{
+					return "Clear";
+				}
+				return patch.getType() == PatchType.BUSH ? "Dig up" : step.getLabel();
 			case CLEAR:
 				// The spell could save it, once the player can cast it
 				return plan.getResurrectable().contains(patch) ? "Clear or resurrect" : step.getLabel();
@@ -1246,10 +1293,15 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		{
 			FarmPatch patch = entry.getValue();
 			Step step = plan.getSteps().get(patch);
-			if (plan.getPayable().contains(patch))
+			// One gardener can look after several patches, such as both seaweed patches
+			FarmPatch payable = plan.getPayable().contains(patch) ? patch : patch.getLocation().getPatches().stream()
+				.filter(other -> other.getGardener() == patch.getGardener() && other.getGardener() != -1
+					&& plan.getPayable().contains(other))
+				.findFirst().orElse(null);
+			if (payable != null)
 			{
 				npcHighlights.add(new PatchOverlay.NpcHighlight(entry.getKey(), Step.PAY.getColor(),
-					stepLabel(patch, Step.PAY, plan, patches, contract)));
+					stepLabel(payable, Step.PAY, plan, patches, contract)));
 			}
 			else if (step == Step.REMOVE && patch.getType().isRemovedForCoins())
 			{
@@ -1282,7 +1334,12 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		for (Map.Entry<FarmPatch, Step> entry : plan.getSteps().entrySet())
 		{
 			FarmPatch patch = entry.getKey();
-			boolean anchor = patch.getType() == PatchType.HERB || patch.getType().isTree();
+			// Allotments, flower patches and bins are only known by the point of the patch beside them, and
+			// patches of a kind that share a point, such as the seaweed patches, by one between them
+			boolean anchor = patch.getType() != PatchType.ALLOTMENT && patch.getType() != PatchType.FLOWER
+				&& !patch.getType().isCompostBin()
+				&& patch.getLocation().patches(patch.getType()).stream()
+					.noneMatch(other -> other != patch && other.getPoint().equals(patch.getPoint()));
 			if (anchor && entry.getValue() != Step.NOTE && !labelled.contains(patch) && playerPoint != null && patch.getLocation().isNear(playerPoint, 0))
 			{
 				tileHighlights.add(new PatchOverlay.TileHighlight(patch.getPoint(), entry.getValue().getColor(),
@@ -1331,14 +1388,18 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			{
 				case PLANT:
 					Integer contractSeed = plan.getContractSeeds().get(patch);
-					needed = contractSeed != null ? List.of(contractSeed) : patch.getType().getSeeds();
+					needed = new ArrayList<>(contractSeed != null ? List.of(contractSeed) : patch.getType().getSeeds());
+					if (patch.getType() == PatchType.GRAPES)
+					{
+						needed.addAll(RunItems.VINE_TREATMENT);
+					}
 					break;
 				case COMPOST:
 					needed = new ArrayList<>(RunItems.COMPOST_BUCKETS);
 					needed.add(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED);
 					break;
 				case CURE:
-					needed = patch.getType().isTree()
+					needed = patch.getType().isPruned()
 						? List.of(ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS)
 						: List.of(ItemID.PLANT_CURE);
 					break;
@@ -1365,6 +1426,9 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 					break;
 				case NOTE:
 					needed = List.copyOf(produce);
+					break;
+				case FILL:
+					needed = List.copyOf(RunItems.COMPOSTABLES);
 					break;
 				default:
 					needed = List.of();
@@ -1521,7 +1585,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 				}
 				for (FarmPatch patch : preset.anchors(location))
 				{
-					steps.add(new ChecklistOverlay.Line(shortName(patch), describe(patches.getOrDefault(patch, PatchState.UNKNOWN), now),
+					steps.add(new ChecklistOverlay.Line(shortName(patch), describe(patch, patches.getOrDefault(patch, PatchState.UNKNOWN), now),
 						ColorScheme.LIGHT_GRAY_COLOR));
 				}
 			}
@@ -1620,12 +1684,21 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	 */
 	static String describe(PatchState state, long now)
 	{
+		return describe(null, state, now);
+	}
+
+	/**
+	 * @param patch the patch, which decides the words for it; a closed compost bin is rotting rather than growing
+	 */
+	static String describe(@Nullable FarmPatch patch, PatchState state, long now)
+	{
 		if (state.getStatus() != PatchStatus.GROWING)
 		{
 			return state.getStatus().getLabel();
 		}
 		long minutes = Math.max(1, (state.getReadyAt() - now + 59) / 60);
-		return "Growing, " + (minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "m" : minutes + "m");
+		String growing = patch != null && patch.getType().isCompostBin() ? "Rotting, " : "Growing, ";
+		return growing + (minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "m" : minutes + "m");
 	}
 
 	private void endRun()

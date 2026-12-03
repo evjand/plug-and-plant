@@ -7,13 +7,18 @@ import lombok.RequiredArgsConstructor;
 import net.runelite.api.gameval.ItemID;
 
 /**
- * A Farming Guild contract for a crop grown in one of the patch types a run tends. Contracts for
- * bushes, cacti and the like aren't part of a run and have no constant here.
+ * A Farming Guild contract for a crop grown in one of the patch types a run tends.
  */
 @Getter
 @RequiredArgsConstructor
 public enum FarmingContract
 {
+	REDBERRY(1, "Redberry", PatchType.BUSH, ItemID.REDBERRY_BUSH_SEED),
+	CADAVABERRY(2, "Cadavaberry", PatchType.BUSH, ItemID.CADAVABERRY_BUSH_SEED),
+	DWELLBERRY(3, "Dwellberry", PatchType.BUSH, ItemID.DWELLBERRY_BUSH_SEED),
+	JANGERBERRY(4, "Jangerberry", PatchType.BUSH, ItemID.JANGERBERRY_BUSH_SEED),
+	WHITEBERRY(5, "Whiteberry", PatchType.BUSH, ItemID.WHITEBERRY_BUSH_SEED),
+	POISON_IVY(6, "Poison ivy", PatchType.BUSH, ItemID.POISONIVY_BUSH_SEED),
 	OAK(7, "Oak", PatchType.TREE, ItemID.PLANTPOT_OAK_SAPLING),
 	WILLOW(8, "Willow", PatchType.TREE, ItemID.PLANTPOT_WILLOW_SAPLING),
 	MAPLE(9, "Maple", PatchType.TREE, ItemID.PLANTPOT_MAPLE_SAPLING),
@@ -54,7 +59,9 @@ public enum FarmingContract
 	SWEETCORN(44, "Sweetcorn", PatchType.ALLOTMENT, ItemID.SWEETCORN_SEED),
 	STRAWBERRY(45, "Strawberry", PatchType.ALLOTMENT, ItemID.STRAWBERRY_SEED),
 	WATERMELON(46, "Watermelon", PatchType.ALLOTMENT, ItemID.WATERMELON_SEED),
-	SNAPE_GRASS(47, "Snape grass", PatchType.ALLOTMENT, ItemID.SNAPE_GRASS_SEED);
+	SNAPE_GRASS(47, "Snape grass", PatchType.ALLOTMENT, ItemID.SNAPE_GRASS_SEED),
+	CACTUS(48, "Cactus", PatchType.CACTUS, ItemID.CACTUS_SEED),
+	POTATO_CACTUS(49, "Potato cactus", PatchType.CACTUS, ItemID.POTATO_CACTUS_SEED);
 
 	/**
 	 * The value of the contract type varbit for this crop, as Time Tracking's Produce has it.

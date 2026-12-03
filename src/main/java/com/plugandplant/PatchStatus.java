@@ -26,6 +26,18 @@ public enum PatchStatus
 	EMPTY("Empty", true),
 	DISEASED("Diseased", true),
 	DEAD("Dead", true),
+	/**
+	 * A compost bin with nothing in it, which only needs a visit to fill it.
+	 */
+	BIN_EMPTY("Empty", false),
+	/**
+	 * A compost bin with some items in it and room for more.
+	 */
+	FILLING("Filling", false),
+	/**
+	 * A compost bin that is full and waits to be closed.
+	 */
+	FULL("Full", true),
 	GROWING("Growing", false),
 	/**
 	 * Time Tracking has never seen this patch on this account.
@@ -46,10 +58,10 @@ public enum PatchStatus
 
 	/**
 	 * Whether whatever is in the patch makes way for a new crop: everything that needs a visit but
-	 * a crop that only needs curing.
+	 * a crop that only needs curing, and a compost bin waiting to be closed.
 	 */
 	boolean leadsToReplanting()
 	{
-		return needsVisit && this != DISEASED;
+		return needsVisit && this != DISEASED && this != FULL;
 	}
 }

@@ -1,9 +1,11 @@
 package com.plugandplant;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Value;
 import net.runelite.api.gameval.ItemID;
@@ -107,7 +109,7 @@ final class Checklist
 		// What is tended while there takes whatever seeds the player brings, so these show how far they go
 		for (PatchType type : RunPreset.TYPES)
 		{
-			if (preset.role(type) == PatchRole.TEND)
+			if (preset.role(type) == PatchRole.TEND && !type.isCompostBin())
 			{
 				items.add(seedsFor(type, type.getSeedLabel(), carried, seedBox));
 			}
@@ -119,7 +121,7 @@ final class Checklist
 			if (planting)
 			{
 				String label = "Contract: " + contract.seedLabel();
-				int needed = contract.getType().getSeedsPerPatch();
+				int needed = contract.getType().seedsPerPatch(contract.getSeed());
 				if (carried.count(contract.getSeed()) >= needed)
 				{
 					items.add(new ChecklistItem(label, "Yes", ChecklistItem.State.GOOD));
@@ -133,9 +135,9 @@ final class Checklist
 			}
 		}
 
-		if (trees && options.isProtect())
+		if (preset.includesProtectable() && options.isProtect())
 		{
-			items.addAll(payments(plan, states, carried));
+			items.addAll(payments(preset, plan, states, carried));
 		}
 
 		if (trees)
@@ -166,6 +168,15 @@ final class Checklist
 				{
 					items.add(new ChecklistItem("Coins", coins + " / " + needed + " or axe", ChecklistItem.State.MISSING));
 				}
+			}
+		}
+
+		if (preset.includes(PatchType.COMPOST_BIN))
+		{
+			ChecklistItem buckets = binBuckets(preset, plan, states, carried);
+			if (buckets != null)
+			{
+				items.add(buckets);
 			}
 		}
 
@@ -201,7 +212,7 @@ final class Checklist
 		// Tools may be with the tool leprechaun, so one that isn't carried is unsure rather than missing
 		items.add(tool("Spade", carried, List.of(ItemID.SPADE), true));
 		boolean seedPatches = preset.includesSeedPatches();
-		if (seedPatches)
+		if (preset.plantsSeeds())
 		{
 			items.add(tool("Seed dibber", carried, List.of(ItemID.DIBBER), true));
 		}
@@ -209,12 +220,22 @@ final class Checklist
 		{
 			items.add(tool("Rake", carried, List.of(ItemID.RAKE), true));
 		}
-		// Trees are pruned rather than cured
-		if (plan.getSteps().entrySet().stream().anyMatch(step -> step.getValue() == Step.CURE && step.getKey().getType().isTree()))
+		// A vine patch is treated with saltpetre, worked in with a trowel, before it is planted. Time Tracking
+		// can't tell a treated patch from one that isn't, so each vine to plant counts
+		long vines = plan.getToPlant().stream().filter(patch -> patch.getType() == PatchType.GRAPES).count();
+		if (vines > 0)
+		{
+			int saltpetre = carried.count(ItemID.HOSIDIUS_SALTPETRE);
+			items.add(new ChecklistItem("Saltpetre", saltpetre + " / " + vines,
+				saltpetre >= vines ? ChecklistItem.State.GOOD : ChecklistItem.State.MISSING));
+			items.add(tool("Gardening trowel", carried, List.of(ItemID.GARDENING_TROWEL), true));
+		}
+		// Trees and coral are pruned rather than cured
+		if (plan.getSteps().entrySet().stream().anyMatch(step -> step.getValue() == Step.CURE && step.getKey().getType().isPruned()))
 		{
 			items.add(tool("Secateurs", carried, List.of(ItemID.SECATEURS, ItemID.FAIRY_ENCHANTED_SECATEURS), true));
 		}
-		if (plan.getSteps().entrySet().stream().anyMatch(step -> step.getValue() == Step.CURE && !step.getKey().getType().isTree()))
+		if (plan.getSteps().entrySet().stream().anyMatch(step -> step.getValue() == Step.CURE && !step.getKey().getType().isPruned()))
 		{
 			items.add(tool("Plant cure", carried, List.of(ItemID.PLANT_CURE), true));
 		}
@@ -230,6 +251,12 @@ final class Checklist
 		{
 			// Only a bonus to the yield, so going without isn't missing anything
 			items.add(tool("Magic secateurs", carried, List.of(ItemID.FAIRY_ENCHANTED_SECATEURS), false));
+		}
+
+		ChecklistItem diving = divingGear(plan, carried);
+		if (diving != null)
+		{
+			items.add(diving);
 		}
 
 		items.addAll(spellbookAndResurrect(plan, carried, options));
@@ -347,15 +374,94 @@ final class Checklist
 	}
 
 	/**
-	 * What protecting the trees will cost: every sapling the player brings is a tree they mean to
-	 * plant and protect, and a tree planted on this run but not paid for yet still needs its payment.
-	 * Saplings that share a payment are added together.
+	 * What to breathe with at the run's underwater stops: a medallion of the deep, or a fishbowl helmet
+	 * and a diving apparatus together. Null when no stop is underwater.
 	 */
-	private static List<ChecklistItem> payments(RunPlan plan, Map<FarmPatch, PatchState> states, Carried carried)
+	@Nullable
+	private static ChecklistItem divingGear(RunPlan plan, Carried carried)
 	{
+		boolean required = false;
+		boolean underwater = false;
+		for (FarmLocation location : plan.targets())
+		{
+			underwater |= location.getDiving() != FarmLocation.Diving.NONE;
+			required |= location.getDiving() == FarmLocation.Diving.REQUIRED;
+		}
+		if (!underwater)
+		{
+			return null;
+		}
+		if (carried.has(ItemID.MEDALLION_OF_THE_DEEP))
+		{
+			return new ChecklistItem("Diving gear", "Medallion", ChecklistItem.State.GOOD);
+		}
+		if (RunItems.DIVING_SET.stream().allMatch(carried::has))
+		{
+			return new ChecklistItem("Diving gear", "Helmet & apparatus", ChecklistItem.State.GOOD);
+		}
+		return new ChecklistItem("Diving gear", "Not carried", required ? ChecklistItem.State.MISSING : ChecklistItem.State.UNSURE);
+	}
+
+	/**
+	 * The buckets to empty the run's ready compost bins into: a bin's worth for each, as how much is
+	 * left in a bin that has been started on isn't known. Null when no bin at a stop is ready.
+	 */
+	@Nullable
+	private static ChecklistItem binBuckets(RunPreset preset, RunPlan plan, Map<FarmPatch, PatchState> states, Carried carried)
+	{
+		boolean visit = preset.role(PatchType.COMPOST_BIN) == PatchRole.VISIT;
+		int needed = 0;
+		for (FarmLocation location : plan.targets())
+		{
+			for (FarmPatch bin : location.patches(PatchType.COMPOST_BIN))
+			{
+				if (!preset.isExcluded(location, PatchType.COMPOST_BIN)
+					&& states.getOrDefault(bin, PatchState.UNKNOWN).getStatus() == PatchStatus.READY)
+				{
+					needed += bin.binCapacity();
+				}
+			}
+		}
+		if (needed == 0)
+		{
+			return null;
+		}
+		if (carried.hasAny(List.of(ItemID.BOTTOMLESS_COMPOST_BUCKET, ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED)))
+		{
+			return new ChecklistItem("Empty buckets", "Bottomless", ChecklistItem.State.GOOD);
+		}
+		int have = carried.count(ItemID.BUCKET_EMPTY);
+		// Bins only tended while there are emptied as far as the buckets go
+		ChecklistItem.State state = have >= needed ? ChecklistItem.State.GOOD
+			: visit ? ChecklistItem.State.MISSING : ChecklistItem.State.UNSURE;
+		return new ChecklistItem("Empty buckets", have + " / " + needed, state);
+	}
+
+	/**
+	 * What protecting the trees and cacti will cost: every sapling or cactus seed the player brings,
+	 * for a kind of patch the run covers, is one they mean to plant and protect, and one planted on
+	 * this run but not paid for yet still needs its payment. Crops that share a payment are added together.
+	 */
+	private static List<ChecklistItem> payments(RunPreset preset, RunPlan plan, Map<FarmPatch, PatchState> states, Carried carried)
+	{
+		Set<Sapling> planted = EnumSet.noneOf(Sapling.class);
+		for (PatchType type : RunPreset.TYPES)
+		{
+			if (type.isProtectable() && preset.includes(type))
+			{
+				for (Sapling crop : type.getCrops())
+				{
+					if (crop != null)
+					{
+						planted.add(crop);
+					}
+				}
+			}
+		}
+
 		Map<Integer, Integer> needed = new LinkedHashMap<>();
 		Map<Integer, String> names = new LinkedHashMap<>();
-		for (Sapling sapling : Sapling.values())
+		for (Sapling sapling : planted)
 		{
 			int saplings = carried.count(sapling.getSapling()) + carried.count(sapling.getWateredSeedling());
 			if (saplings > 0)
@@ -365,6 +471,7 @@ final class Checklist
 		}
 
 		int withoutSapling = 0;
+		int withoutSeed = 0;
 		for (FarmPatch patch : plan.getToPay())
 		{
 			if (plan.getToPlant().contains(patch))
@@ -372,7 +479,14 @@ final class Checklist
 				// Still to plant: paid for above if its sapling is carried
 				if (!plan.getSeedsFor().containsKey(patch))
 				{
-					withoutSapling++;
+					if (patch.getType().isTree())
+					{
+						withoutSapling++;
+					}
+					else
+					{
+						withoutSeed++;
+					}
 				}
 				continue;
 			}
@@ -398,6 +512,12 @@ final class Checklist
 			items.add(new ChecklistItem("Pay: for " + withoutSapling + (withoutSapling == 1 ? " more tree" : " more trees"),
 				"Bring saplings", ChecklistItem.State.UNSURE));
 		}
+		if (withoutSeed > 0)
+		{
+			// A cactus and a potato cactus are paid for differently, as is each kind of coral
+			items.add(new ChecklistItem("Pay: for " + withoutSeed + (withoutSeed == 1 ? " more patch" : " more patches"),
+				"Bring seeds", ChecklistItem.State.UNSURE));
+		}
 		return items;
 	}
 
@@ -418,7 +538,7 @@ final class Checklist
 		int patches = 0;
 		for (int seed : type.getSeeds())
 		{
-			patches += carried.count(seed) / type.getSeedsPerPatch();
+			patches += carried.count(seed) / type.seedsPerPatch(seed);
 		}
 		return patches;
 	}

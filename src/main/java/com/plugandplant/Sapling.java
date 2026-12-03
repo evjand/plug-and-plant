@@ -8,8 +8,8 @@ import lombok.Value;
 import net.runelite.api.gameval.ItemID;
 
 /**
- * The trees runs plant, each with what its gardener asks to protect it. Gardeners take the payment
- * noted too.
+ * The trees runs plant, and the cacti, seaweed, coral, hops and bushes, each with what its gardener
+ * asks to protect it. Gardeners take the payment noted too.
  */
 @Getter
 public enum Sapling
@@ -43,12 +43,45 @@ public enum Sapling
 	/**
 	 * Can't get diseased, so there is nothing to pay for.
 	 */
-	CRYSTAL_TREE("Crystal", ItemID.PLANTPOT_CRYSTAL_TREE_SAPLING, ItemID.PLANTPOT_CRYSTAL_TREE_SEED_WATERED);
+	CRYSTAL_TREE("Crystal", ItemID.PLANTPOT_CRYSTAL_TREE_SAPLING, ItemID.PLANTPOT_CRYSTAL_TREE_SEED_WATERED),
+
+	// Planted from the seed, so there is no seedling
+	CACTUS("Cactus", ItemID.CACTUS_SEED, -1, pay(ItemID.CADAVABERRIES, 6, "cadava berries")),
+	POTATO_CACTUS("Potato cactus", ItemID.POTATO_CACTUS_SEED, -1, pay(ItemID.SNAPE_GRASS, 8, "snape grass")),
+	SEAWEED("Seaweed", ItemID.SEAWEED_SEED, -1, pay(ItemID.FOSSIL_NUMULITE, 200, "numulites")),
+	// Each coral is paid for with the one below it, and elkhorn with the giant seaweed grown nearby
+	ELKHORN_CORAL("Elkhorn coral", ItemID.CORAL_ELKHORN_FRAG, -1, pay(ItemID.GIANT_SEAWEED, 5, "giant seaweed")),
+	PILLAR_CORAL("Pillar coral", ItemID.CORAL_PILLAR_FRAG, -1, pay(ItemID.CORAL_ELKHORN, 5, "elkhorn coral")),
+	UMBRAL_CORAL("Umbral coral", ItemID.CORAL_UMBRAL_FRAG, -1, pay(ItemID.CORAL_PILLAR, 5, "pillar coral")),
+
+	// Hops
+	BARLEY("Barley", ItemID.BARLEY_SEED, -1, pay(ItemID.BUCKET_COMPOST, 3, "buckets of compost")),
+	HAMMERSTONE("Hammerstone", ItemID.HAMMERSTONE_HOP_SEED, -1, pay(ItemID.MARIGOLD, 1, "marigold")),
+	ASGARNIAN("Asgarnian", ItemID.ASGARNIAN_HOP_SEED, -1, pay(ItemID.SACK_ONION_10, 1, "sack of onions")),
+	JUTE("Jute", ItemID.JUTE_SEED, -1, pay(ItemID.BARLEY_MALT, 6, "barley malt")),
+	YANILLIAN("Yanillian", ItemID.YANILLIAN_HOP_SEED, -1, pay(ItemID.BASKET_TOMATO_5, 1, "basket of tomatoes")),
+	FLAX("Flax", ItemID.FLAX_SEED, -1, pay(ItemID.GRAIN, 6, "grain")),
+	KRANDORIAN("Krandorian", ItemID.KRANDORIAN_HOP_SEED, -1, pay(ItemID.SACK_CABBAGE_10, 3, "sacks of cabbages")),
+	WILDBLOOD("Wildblood", ItemID.WILDBLOOD_HOP_SEED, -1, pay(ItemID.NASTURTIUM, 1, "nasturtium")),
+	HEMP("Hemp", ItemID.HEMP_SEED, -1, pay(ItemID.FLAX, 6, "flax")),
+	COTTON("Cotton", ItemID.COTTON_SEED, -1, pay(ItemID.HEMP, 6, "hemp")),
+
+	// Bushes
+	REDBERRY("Redberry", ItemID.REDBERRY_BUSH_SEED, -1, pay(ItemID.SACK_CABBAGE_10, 4, "sacks of cabbages")),
+	CADAVABERRY("Cadavaberry", ItemID.CADAVABERRY_BUSH_SEED, -1, pay(ItemID.BASKET_TOMATO_5, 3, "baskets of tomatoes")),
+	DWELLBERRY("Dwellberry", ItemID.DWELLBERRY_BUSH_SEED, -1, pay(ItemID.BASKET_STRAWBERRY_5, 3, "baskets of strawberries")),
+	JANGERBERRY("Jangerberry", ItemID.JANGERBERRY_BUSH_SEED, -1, pay(ItemID.WATERMELON, 6, "watermelons")),
+	WHITEBERRY("Whiteberry", ItemID.WHITEBERRY_BUSH_SEED, -1, pay(ItemID.BITTERCAP_MUSHROOM, 8, "bittercap mushrooms")),
+	/**
+	 * Can't get diseased, so there is nothing to pay for.
+	 */
+	POISON_IVY("Poison ivy", ItemID.POISONIVY_BUSH_SEED, -1);
 
 	private final String name;
 	private final int sapling;
 	/**
-	 * The watered seedling that grows into the sapling, which counts as one.
+	 * The watered seedling that grows into the sapling, which counts as one; -1 for a crop planted
+	 * from its seed.
 	 */
 	private final int wateredSeedling;
 	/**

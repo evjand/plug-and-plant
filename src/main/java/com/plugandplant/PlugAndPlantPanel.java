@@ -261,9 +261,17 @@ class PlugAndPlantPanel extends PluginPanel
 		content.add(leftAligned(setup));
 		setup.add(leftAligned(sectionTitle("Patches")));
 		JPanel typesCard = card();
-		typesCard.setLayout(new GridLayout(0, 1, 0, 2));
+		typesCard.setLayout(new BoxLayout(typesCard, BoxLayout.Y_AXIS));
+		PatchGroup group = null;
 		for (PatchType type : RunPreset.TYPES)
 		{
+			// A heading for each group, as the list is long
+			if (type.group() != group)
+			{
+				group = type.group();
+				typesCard.add(leftAligned(groupHeading(group.getLabel(), typesCard.getComponentCount() == 0)));
+			}
+
 			JComboBox<PatchRole> role = new JComboBox<>(PatchRole.values());
 			role.setFont(FontManager.getRunescapeSmallFont());
 			role.setToolTipText("<html>Visit for: a location is a stop when this needs attention.<br>"
@@ -276,7 +284,9 @@ class PlugAndPlantPanel extends PluginPanel
 				}
 			});
 			roles.put(type, role);
-			typesCard.add(choiceLine(type.getPluralName(), role));
+			JPanel line = choiceLine(type.getPluralName(), role);
+			line.setBorder(new EmptyBorder(1, 0, 1, 0));
+			typesCard.add(leftAligned(line));
 		}
 		setup.add(leftAligned(typesCard));
 
@@ -850,7 +860,11 @@ class PlugAndPlantPanel extends PluginPanel
 			case EMPTY:
 			case STUMP:
 			case DISEASED:
+			case FULL:
 				return WARN;
+			case BIN_EMPTY:
+			case FILLING:
+				return NEUTRAL;
 			case DEAD:
 				return BAD;
 			case GROWING:
@@ -893,6 +907,18 @@ class PlugAndPlantPanel extends PluginPanel
 		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		panel.setBorder(new CompoundBorder(new MatteBorder(0, 0, 4, 0, ColorScheme.DARK_GRAY_COLOR), new EmptyBorder(5, 6, 5, 8)));
 		return panel;
+	}
+
+	/**
+	 * A quiet heading over a group of settings in a card.
+	 */
+	private static JLabel groupHeading(String text, boolean first)
+	{
+		JLabel heading = new JLabel(text);
+		heading.setFont(FontManager.getRunescapeSmallFont());
+		heading.setForeground(FAINT);
+		heading.setBorder(new EmptyBorder(first ? 0 : 6, 0, 2, 0));
+		return heading;
 	}
 
 	/**

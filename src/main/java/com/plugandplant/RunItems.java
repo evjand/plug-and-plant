@@ -1,5 +1,6 @@
 package com.plugandplant;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
@@ -176,6 +177,37 @@ final class RunItems
 		ItemID.POTATO, ItemID.ONION, ItemID.CABBAGE, ItemID.TOMATO, ItemID.SWEETCORN, ItemID.STRAWBERRY,
 		ItemID.WATERMELON, ItemID.SNAPE_GRASS
 	);
+
+	/**
+	 * What a compost bin is filled with on a run: weeds from raking, and allotment produce the run
+	 * doesn't note. Anything else compostable still goes in; these are only the ones looked for.
+	 */
+	static final Set<Integer> COMPOSTABLES;
+
+	static
+	{
+		Set<Integer> compostables = new HashSet<>(ALLOTMENT_PRODUCE);
+		compostables.add(ItemID.WEEDS);
+		COMPOSTABLES = Set.copyOf(compostables);
+	}
+
+	/**
+	 * What a compost bin is emptied into: empty buckets, or a bottomless compost bucket, which takes
+	 * one kind of compost.
+	 */
+	static final List<Integer> COMPOST_BIN_BUCKETS = List.of(
+		ItemID.BUCKET_EMPTY, ItemID.BOTTOMLESS_COMPOST_BUCKET, ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED
+	);
+
+	/**
+	 * A fishbowl helmet and a diving apparatus, worn together to breathe underwater.
+	 */
+	static final List<Integer> DIVING_SET = List.of(ItemID.HUNDRED_PIRATE_DIVING_HELMET, ItemID.HUNDRED_PIRATE_DIVING_BACKPACK);
+
+	/**
+	 * What a grape vine patch is treated with before planting, and the trowel to work it in with.
+	 */
+	static final List<Integer> VINE_TREATMENT = List.of(ItemID.HOSIDIUS_SALTPETRE, ItemID.GARDENING_TROWEL);
 
 	static final Set<Integer> FLOWER_PRODUCE = Set.of(
 		ItemID.MARIGOLD, ItemID.ROSEMARY, ItemID.NASTURTIUM, ItemID.WOADLEAF, ItemID.LIMPWURT_ROOT, ItemID.WHITELILLY

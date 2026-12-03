@@ -235,8 +235,10 @@ public class BankAndRouteTest
 		assertEquals(FarmingContract.WATERMELON, FarmingContract.fromVarbit(46));
 		assertEquals(FarmingContract.MAGIC, FarmingContract.fromVarbit(11));
 		assertEquals(FarmingContract.DRAGONFRUIT, FarmingContract.fromVarbit(19));
-		// A bush contract isn't one a run grows
-		assertNull(FarmingContract.fromVarbit(1));
+		assertEquals(FarmingContract.REDBERRY, FarmingContract.fromVarbit(1));
+		assertEquals(FarmingContract.POISON_IVY, FarmingContract.fromVarbit(6));
+		// Nor is there a contract for a value that isn't a crop
+		assertNull(FarmingContract.fromVarbit(0));
 		for (FarmingContract contract : FarmingContract.values())
 		{
 			assertTrue(contract.getType().getSeeds().contains(contract.getSeed()));
@@ -257,7 +259,10 @@ public class BankAndRouteTest
 		// Herb runs: seven locations with two allotments and a flower patch, Harmony with one allotment,
 		// and two with a herb patch alone. Tree runs: seven trees and seven fruit trees. Special trees:
 		// four hardwood, three calquat, five spirit tree, and a celastrus, redwood and crystal tree patch.
-		assertEquals(7 * 4 + 2 + 2 + 7 + 7 + 4 + 3 + 5 + 3, keys.size());
+		// Exotic: a mushroom patch, two belladonna patches and two cactus patches. Compost bins: six by
+		// herb patches, the Farming Guild's big bin and Prifddinas's. Underwater: two seaweed patches and
+		// two coral nurseries. Five hops patches, five bush patches and the Vinery's twelve vines.
+		assertEquals(7 * 4 + 2 + 2 + 7 + 7 + 4 + 3 + 5 + 3 + 1 + 2 + 2 + 8 + 4 + 5 + 5 + 12, keys.size());
 	}
 
 	@Test

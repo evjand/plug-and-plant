@@ -21,7 +21,8 @@ public final class FarmPatch
 	 */
 	private final int varbit;
 	/**
-	 * Roughly where the patch is; exact for herb and tree patches, which routes lead to.
+	 * Roughly where the patch is; exact for all but allotments, flower patches and compost bins, which
+	 * are given the point of the patch beside them.
 	 */
 	private final WorldPoint point;
 	/**
@@ -32,9 +33,19 @@ public final class FarmPatch
 	 * The Farming level it takes to reach the patch, for the Farming Guild's wings; 1 elsewhere.
 	 */
 	private final int farmingLevel;
+	/**
+	 * Whether this is the Farming Guild's big compost bin, which takes 30 items and has a table of its own.
+	 */
+	private final boolean bigBin;
 
 	FarmPatch(FarmLocation location, PatchType type, String name, int regionId, int varbit, WorldPoint point, int gardener,
 		int farmingLevel)
+	{
+		this(location, type, name, regionId, varbit, point, gardener, farmingLevel, false);
+	}
+
+	FarmPatch(FarmLocation location, PatchType type, String name, int regionId, int varbit, WorldPoint point, int gardener,
+		int farmingLevel, boolean bigBin)
 	{
 		this.location = location;
 		this.type = type;
@@ -44,6 +55,23 @@ public final class FarmPatch
 		this.point = point;
 		this.gardener = gardener;
 		this.farmingLevel = farmingLevel;
+		this.bigBin = bigBin;
+	}
+
+	/**
+	 * What each value of the patch's varbit means.
+	 */
+	int[] stateTable()
+	{
+		return bigBin ? PatchStateTables.BIG_COMPOST_BIN : type.getStateTable();
+	}
+
+	/**
+	 * How many items fill the patch's compost bin, and so how many buckets it fills.
+	 */
+	int binCapacity()
+	{
+		return bigBin ? 30 : 15;
 	}
 
 	/**

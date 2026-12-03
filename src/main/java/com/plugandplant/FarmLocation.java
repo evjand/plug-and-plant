@@ -10,8 +10,8 @@ import net.runelite.api.gameval.VarbitID;
 
 /**
  * The farming locations runs stop at: those with a herb patch, each with the allotments and flower
- * patch beside it, and those with tree patches of any kind. Regions and varbits are the ones the
- * Time Tracking plugin files each patch under.
+ * patch beside it, those with tree patches of any kind, and those with exotic patches. Regions and
+ * varbits are the ones the Time Tracking plugin files each patch under.
  */
 @Getter
 public enum FarmLocation
@@ -20,20 +20,23 @@ public enum FarmLocation
 		new Patches(12083).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(3058, 3311, 0))
 			.allotment("North-west allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South-east allotment", VarbitID.FARMING_TRANSMIT_B)
-			.flower(VarbitID.FARMING_TRANSMIT_C),
+			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E),
 		Teleport.EXPLORERS_RING, Teleport.FALADOR_TELEPORT, Teleport.DRAYNOR_MANOR_TELEPORT, Teleport.RING_OF_WEALTH,
 		Teleport.SKILLS_NECKLACE, Teleport.AMULET_OF_GLORY, Teleport.RING_OF_THE_ELEMENTS),
 	CATHERBY("Catherby", 20,
 		new Patches(11062).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(2813, 3463, 0))
 			.allotment("North allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South allotment", VarbitID.FARMING_TRANSMIT_B)
-			.flower(VarbitID.FARMING_TRANSMIT_C),
+			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E),
 		Teleport.CATHERBY_TELEPORT, Teleport.CAMELOT_TELEPORT),
 	ARDOUGNE("Ardougne", 20,
 		new Patches(10548).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(2670, 3374, 0))
 			.allotment("North allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South allotment", VarbitID.FARMING_TRANSMIT_B)
-			.flower(VarbitID.FARMING_TRANSMIT_C),
+			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E),
 		Teleport.ARDOUGNE_CLOAK, Teleport.ARDOUGNE_TELEPORT, Teleport.FISHING_GUILD_TELEPORT,
 		Teleport.SKILLS_NECKLACE, Teleport.FISHING_CAPE, Teleport.QUEST_POINT_CAPE, Teleport.COMBAT_BRACELET,
 		Teleport.FAIRY_RING),
@@ -41,13 +44,15 @@ public enum FarmLocation
 		new Patches(14391).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(3605, 3529, 0))
 			.allotment("North-west allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South-east allotment", VarbitID.FARMING_TRANSMIT_B)
-			.flower(VarbitID.FARMING_TRANSMIT_C),
+			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E),
 		Teleport.ECTOPHIAL, Teleport.FENKENSTRAINS_CASTLE_TELEPORT, Teleport.KHARYRLL_TELEPORT, Teleport.FAIRY_RING),
 	HOSIDIUS("Hosidius", 20,
 		new Patches(6967).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(1738, 3550, 0))
 			.allotment("North-east allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South-west allotment", VarbitID.FARMING_TRANSMIT_B)
 			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E)
 			.tree(PatchType.SPIRIT_TREE, VarbitID.FARMING_TRANSMIT_F, new WorldPoint(1693, 3542, 0),
 				NpcID.FARMING_GARDENER_SPIRIT_TREE_4),
 		Teleport.XERICS_TALISMAN, Teleport.HOSIDIUS_TAB, Teleport.CONSTRUCTION_CAPE, Teleport.KHAREDSTS_MEMOIRS,
@@ -68,13 +73,19 @@ public enum FarmLocation
 			.tree(PatchType.CELASTRUS, VarbitID.FARMING_TRANSMIT_L, new WorldPoint(1244, 3750, 0),
 				NpcID.FARMING_GARDENER_FARMGUILD_CELASTRUS, 85)
 			.tree(PatchType.REDWOOD, VarbitID.FARMING_TRANSMIT_I, new WorldPoint(1229, 3755, 0),
-				NpcID.FARMING_GARDENER_FARMGUILD_REDWOOD, 85),
+				NpcID.FARMING_GARDENER_FARMGUILD_REDWOOD, 85)
+			.patch(PatchType.CACTUS, VarbitID.FARMING_TRANSMIT_F, new WorldPoint(1264, 3745, 0),
+				NpcID.FARMING_GARDENER_FARMGUILD_T1, 45)
+			.patch(PatchType.BUSH, VarbitID.FARMING_TRANSMIT_B, new WorldPoint(1259, 3729, 0),
+				NpcID.FARMING_GARDENER_FARMGUILD_T1, 45)
+			.bigCompostBin(VarbitID.FARMING_TRANSMIT_N),
 		Teleport.FARMING_CAPE, Teleport.SKILLS_NECKLACE, Teleport.BATTLEFRONT_TELEPORT, Teleport.FAIRY_RING),
 	CIVITAS("Ortus Farm", 20,
 		new Patches(6192).herb(VarbitID.FARMING_TRANSMIT_D, new WorldPoint(1582, 3094, 0))
 			.allotment("North allotment", VarbitID.FARMING_TRANSMIT_A)
 			.allotment("South allotment", VarbitID.FARMING_TRANSMIT_B)
-			.flower(VarbitID.FARMING_TRANSMIT_C),
+			.flower(VarbitID.FARMING_TRANSMIT_C)
+			.compostBin(VarbitID.FARMING_TRANSMIT_E),
 		Teleport.QUETZAL_WHISTLE, Teleport.HUNTER_CAPE, Teleport.CIVITAS_TELEPORT, Teleport.FAIRY_RING),
 	TROLL_STRONGHOLD("Troll Stronghold", 20,
 		new Patches(11321).herb(VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2826, 3694, 0)),
@@ -158,11 +169,119 @@ public enum FarmLocation
 		Teleport.EXPLORERS_RING, Teleport.AMULET_OF_GLORY),
 	ETCETERIA("Etceteria", 20,
 		new Patches(10300).tree(PatchType.SPIRIT_TREE, VarbitID.FARMING_TRANSMIT_B, new WorldPoint(2613, 3857, 0),
-			NpcID.FARMING_GARDENER_SPIRIT_TREE_2),
+			NpcID.FARMING_GARDENER_SPIRIT_TREE_2)
+			.patch(PatchType.BUSH, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2589, 3862, 0), NpcID.FARMING_GARDENER_BUSH_3),
 		Teleport.RING_OF_WEALTH, Teleport.FAIRY_RING),
 	PRIFDDINAS("Prifddinas", 20,
-		new Patches(13151).tree(PatchType.CRYSTAL_TREE, VarbitID.FARMING_TRANSMIT_E, new WorldPoint(3292, 6119, 0), -1),
-		Teleport.TELEPORT_CRYSTAL, Teleport.ETERNAL_TELEPORT_CRYSTAL);
+		new Patches(13151).tree(PatchType.CRYSTAL_TREE, VarbitID.FARMING_TRANSMIT_E, new WorldPoint(3292, 6119, 0), -1)
+			.compostBin(VarbitID.FARMING_TRANSMIT_D),
+		Teleport.TELEPORT_CRYSTAL, Teleport.ETERNAL_TELEPORT_CRYSTAL),
+
+	// Exotic patches, each on its own; points are the World Map plugin's
+	CANIFIS("Canifis", 20,
+		new Patches(13622).patch(PatchType.MUSHROOM, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3449, 3471, 0)),
+		Teleport.FAIRY_RING, Teleport.KHARYRLL_TELEPORT, Teleport.FENKENSTRAINS_CASTLE_TELEPORT,
+		Teleport.ACHIEVEMENT_DIARY_CAPE),
+	DRAYNOR_MANOR("Draynor Manor", 20,
+		new Patches(12340).patch(PatchType.BELLADONNA, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3084, 3356, 0)),
+		Teleport.DRAYNOR_MANOR_TELEPORT, Teleport.EXPLORERS_RING, Teleport.AMULET_OF_GLORY),
+	// In the village itself, well east of the tree patch at Nemus Retreat; Time Tracking files both
+	// under the same region
+	AUBURNVALE_VILLAGE("Auburnvale", 20,
+		new Patches(5427).patch(PatchType.BELLADONNA, VarbitID.FARMING_TRANSMIT_B, new WorldPoint(1449, 3354, 0)),
+		Teleport.QUETZAL_WHISTLE, Teleport.FAIRY_RING),
+	AL_KHARID("Al Kharid", 20,
+		new Patches(13106).patch(PatchType.CACTUS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3313, 3201, 0),
+			NpcID.FARMING_GARDENER_CACTUS),
+		Teleport.AMULET_OF_GLORY, Teleport.RING_OF_DUELING),
+	// Dived to from the rowboat off the north of Fossil Island; the gear is only advised, as the
+	// patches are near the surface
+	FOSSIL_ISLAND_UNDERWATER("Fossil Island underwater", 20,
+		new Patches(15008).underwater(Diving.ADVISED)
+			.patch(PatchType.SEAWEED, "North seaweed patch", VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3730, 10271, 0),
+				NpcID.FOSSIL_GARDENER_UNDERWATER)
+			.patch(PatchType.SEAWEED, "South seaweed patch", VarbitID.FARMING_TRANSMIT_B, new WorldPoint(3730, 10271, 0),
+				NpcID.FOSSIL_GARDENER_UNDERWATER),
+		Teleport.DIGSITE_PENDANT),
+	// Beneath the Great Conch's eastern coast, which takes Troubled Tortugans; Time Tracking files the
+	// nurseries under the Summer Shore's region
+	CORAL_NURSERIES("Coral Nurseries", 20,
+		new Patches(12581).underwater(Diving.REQUIRED)
+			.patch(PatchType.CORAL, "East coral nursery", VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3296, 8861, 0),
+				NpcID.TORTUGAN_CORAL_FARMER)
+			.patch(PatchType.CORAL, "West coral nursery", VarbitID.FARMING_TRANSMIT_B, new WorldPoint(3296, 8861, 0),
+				NpcID.TORTUGAN_CORAL_FARMER),
+		Teleport.FAIRY_RING, Teleport.SAILORS_AMULET),
+
+	// Hops patches
+	LUMBRIDGE_HOPS("North of Lumbridge", 20,
+		new Patches(12851).patch(PatchType.HOPS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3224, 3313, 0),
+			NpcID.FARMING_GARDENER_HOPS_3),
+		Teleport.LUMBRIDGE_TELEPORT, Teleport.VARROCK_TELEPORT),
+	MCGRUBORS_WOOD("McGrubor's Wood", 20,
+		new Patches(10551).patch(PatchType.HOPS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2661, 3523, 0),
+			NpcID.FARMING_GARDENER_HOPS_4),
+		Teleport.CAMELOT_TELEPORT),
+	YANILLE("Yanille", 20,
+		new Patches(10288).patch(PatchType.HOPS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2572, 3102, 0),
+			NpcID.FARMING_GARDENER_HOPS_1),
+		Teleport.YANILLE_TAB),
+	// Reached by boat from Port Sarim, which won't take most weapons or armour; the teleports are to the boat
+	ENTRANA("Entrana", 20,
+		new Patches(11060).patch(PatchType.HOPS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2812, 3334, 0), NpcID.FRANCIS),
+		Teleport.EXPLORERS_RING, Teleport.AMULET_OF_GLORY),
+	ALDARIN("Aldarin", 20,
+		new Patches(5421).patch(PatchType.HOPS, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(1367, 2938, 0),
+			NpcID.FARMING_GARDENER_HOPS_5),
+		Teleport.QUETZAL_WHISTLE),
+
+	// Bush patches, besides Etceteria's and the Farming Guild's
+	CHAMPIONS_GUILD("Champions' Guild", 20,
+		new Patches(12596).patch(PatchType.BUSH, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3182, 3356, 0),
+			NpcID.FARMING_GARDENER_BUSH_1),
+		Teleport.VARROCK_TELEPORT),
+	// A house in Rimmington is closest; these land a walk away
+	RIMMINGTON("Rimmington", 20,
+		new Patches(11570).patch(PatchType.BUSH, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2938, 3223, 0),
+			NpcID.FARMING_GARDENER_BUSH_2),
+		Teleport.FALADOR_TELEPORT, Teleport.AMULET_OF_GLORY),
+	ARDOUGNE_BUSH("South of Ardougne", 20,
+		new Patches(10290).patch(PatchType.BUSH, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2615, 3224, 0),
+			NpcID.FARMING_GARDENER_BUSH_4),
+		Teleport.ARDOUGNE_CLOAK, Teleport.ARDOUGNE_TELEPORT),
+
+	// Twelve vines in one building, north of the Tithe Farm
+	VINERY("Hosidius Vinery", 20,
+		new Patches(7223)
+			.patch(PatchType.GRAPES, "East vine 1", VarbitID.FARMING_TRANSMIT_A1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "East vine 2", VarbitID.FARMING_TRANSMIT_A2, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "East vine 3", VarbitID.FARMING_TRANSMIT_B1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "East vine 4", VarbitID.FARMING_TRANSMIT_B2, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "East vine 5", VarbitID.FARMING_TRANSMIT_C1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "East vine 6", VarbitID.FARMING_TRANSMIT_C2, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 1", VarbitID.FARMING_TRANSMIT_D1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 2", VarbitID.FARMING_TRANSMIT_D2, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 3", VarbitID.FARMING_TRANSMIT_E1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 4", VarbitID.FARMING_TRANSMIT_E2, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 5", VarbitID.FARMING_TRANSMIT_F1, new WorldPoint(1807, 3555, 0), -1)
+			.patch(PatchType.GRAPES, "West vine 6", VarbitID.FARMING_TRANSMIT_F2, new WorldPoint(1807, 3555, 0), -1),
+		Teleport.FAIRY_RING, Teleport.KHAREDSTS_MEMOIRS);
+
+	/**
+	 * Whether the location is underwater, and so what the player wears to breathe there.
+	 */
+	enum Diving
+	{
+		NONE,
+		/**
+		 * Diving gear is strongly advised but not needed.
+		 */
+		ADVISED,
+		/**
+		 * Diving gear is needed to go there at all.
+		 */
+		REQUIRED
+	}
 
 	private final String displayName;
 	/**
@@ -170,16 +289,18 @@ public enum FarmLocation
 	 */
 	private final int radius;
 	/**
-	 * The herb patch first, then allotments, the flower patch and the trees.
+	 * The herb patch first, then allotments, the flower patch, the trees and the exotic patches.
 	 */
 	private final List<FarmPatch> patches;
 	/**
 	 * The teleports that land near this location.
 	 */
 	private final List<Teleport> teleports;
+	private final Diving diving;
 
 	FarmLocation(String displayName, int radius, Patches patches, Teleport... teleports)
 	{
+		this.diving = patches.diving;
 		this.displayName = displayName;
 		this.radius = radius;
 		this.teleports = List.of(teleports);
@@ -207,6 +328,13 @@ public enum FarmLocation
 			// Nobody gets to a patch to no end: the run leaves out what the player can't plant yet
 			built.add(new FarmPatch(this, tree.type, tree.name, patches.region, tree.varbit, tree.point, tree.gardener,
 				Math.max(tree.level, tree.type.getPlantLevel())));
+		}
+		if (patches.binVarbit != -1)
+		{
+			// The bin stands with the patches beside it
+			WorldPoint point = herb != null ? herb : patches.trees.get(0).point;
+			built.add(new FarmPatch(this, PatchType.COMPOST_BIN, PatchType.COMPOST_BIN.getPatchName(), patches.region,
+				patches.binVarbit, point, -1, patches.smallPatchLevel, patches.bigBin));
 		}
 		this.patches = List.copyOf(built);
 	}
@@ -342,6 +470,9 @@ public enum FarmLocation
 		private final List<Integer> allotmentVarbits = new ArrayList<>();
 		private int flowerVarbit = -1;
 		private final List<Tree> trees = new ArrayList<>();
+		private int binVarbit = -1;
+		private boolean bigBin;
+		private Diving diving = Diving.NONE;
 
 		Patches(int region)
 		{
@@ -383,6 +514,36 @@ public enum FarmLocation
 			return this;
 		}
 
+		Patches underwater(Diving diving)
+		{
+			this.diving = diving;
+			return this;
+		}
+
+		/**
+		 * A patch of a kind that has several at the location, under its own name.
+		 */
+		Patches patch(PatchType type, String name, int varbit, WorldPoint point, int gardener)
+		{
+			return tree(type, name, varbit, point, gardener, 1);
+		}
+
+		Patches compostBin(int varbit)
+		{
+			binVarbit = varbit;
+			return this;
+		}
+
+		/**
+		 * The Farming Guild's big compost bin, which takes 30 items.
+		 */
+		Patches bigCompostBin(int varbit)
+		{
+			binVarbit = varbit;
+			bigBin = true;
+			return this;
+		}
+
 		Patches tree(int varbit, WorldPoint point, int gardener)
 		{
 			return tree(varbit, point, gardener, 1);
@@ -410,6 +571,24 @@ public enum FarmLocation
 		{
 			trees.add(new Tree(type, name, varbit, point, gardener, level));
 			return this;
+		}
+
+		/**
+		 * A patch of any kind other than a herb patch and those beside it, with no gardener.
+		 */
+		Patches patch(PatchType type, int varbit, WorldPoint point)
+		{
+			return tree(type, varbit, point, -1);
+		}
+
+		Patches patch(PatchType type, int varbit, WorldPoint point, int gardener)
+		{
+			return tree(type, varbit, point, gardener);
+		}
+
+		Patches patch(PatchType type, int varbit, WorldPoint point, int gardener, int level)
+		{
+			return tree(type, varbit, point, gardener, level);
 		}
 
 		Patches fruitTree(int varbit, WorldPoint point, int gardener)

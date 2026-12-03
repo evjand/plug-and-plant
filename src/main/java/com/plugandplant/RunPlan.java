@@ -90,12 +90,17 @@ class RunPlan
 	}
 
 	/**
-	 * Whether a contract for the type is grown on the run: one with trees for a tree, otherwise one with
-	 * seed patches, even if it doesn't tend that kind of patch itself.
+	 * Whether a contract for the type is grown on the run: one with trees for a tree, one with herbs,
+	 * allotments or flowers for those, even if it doesn't tend that kind of patch itself, and otherwise
+	 * one that covers the kind of patch, such as cacti.
 	 */
 	static boolean covers(RunPreset preset, PatchType contractType)
 	{
-		return contractType.isTree() ? preset.includesTrees() : preset.includesSeedPatches();
+		if (contractType.isTree())
+		{
+			return preset.includesTrees();
+		}
+		return contractType.group() == PatchGroup.HERB_RUN ? preset.includesSeedPatches() : preset.includes(contractType);
 	}
 
 	/**
@@ -165,19 +170,21 @@ class RunPlan
 	}
 
 	/**
-	 * How many seeds of a kind the rest of the run takes.
+	 * How many seeds of a kind the rest of the run takes: as many as each patch's seed takes, where a
+	 * seed was set aside for it, such as three for jute and four for hops.
 	 */
 	int seedsNeeded(PatchType type)
 	{
-		int patches = 0;
+		int seeds = 0;
 		for (FarmPatch patch : toPlant)
 		{
 			if (patch.getType() == type)
 			{
-				patches++;
+				Integer seed = seedsFor.get(patch);
+				seeds += seed != null ? type.seedsPerPatch(seed) : type.getSeedsPerPatch();
 			}
 		}
-		return patches * type.getSeedsPerPatch();
+		return seeds;
 	}
 
 	int count(Step step)
@@ -253,6 +260,15 @@ class RunPlan
 				}
 
 				PatchStatus status = states.getOrDefault(patch, PatchState.UNKNOWN).getStatus();
+				if (patch.getType().isCompostBin())
+				{
+					Step step = binStep(status, carried, options.getPreset().role(patch) == PatchRole.VISIT);
+					if (step != null)
+					{
+						steps.put(patch, step);
+					}
+					continue;
+				}
 				if (takesSpiritSlot(patch, status))
 				{
 					if (spiritSlots <= 0)
@@ -268,7 +284,7 @@ class RunPlan
 				if (replant)
 				{
 					List<Integer> seeds = contractPatch ? List.of(contract.getSeed()) : patch.getType().getSeeds();
-					Integer seed = take(seedsLeft, seeds, patch.getType().getSeedsPerPatch());
+					Integer seed = take(seedsLeft, seeds, patch.getType());
 					if (seed != null)
 					{
 						seedsFor.put(patch, seed);
@@ -284,7 +300,7 @@ class RunPlan
 					}
 				}
 
-				boolean needsCompost = options.isCompost() && !composted.contains(patch);
+				boolean needsCompost = options.isCompost() && patch.getType().canBeComposted() && !composted.contains(patch);
 				boolean needsPayment = options.isProtect() && patch.getType().isProtectable() && !protectedTrees.contains(patch);
 				// The gardener can only be paid with the payment to hand; without it the tree goes unprotected
 				Sapling tree = states.getOrDefault(patch, PatchState.UNKNOWN).getCrop();
@@ -425,10 +441,11 @@ class RunPlan
 	 * @return the seed set aside, or null if there weren't enough
 	 */
 	@Nullable
-	private static Integer take(Map<Integer, Integer> seedsLeft, List<Integer> seeds, int perPatch)
+	private static Integer take(Map<Integer, Integer> seedsLeft, List<Integer> seeds, PatchType type)
 	{
 		for (int seed : seeds)
 		{
+			int perPatch = type.seedsPerPatch(seed);
 			int left = seedsLeft.getOrDefault(seed, 0);
 			if (left >= perPatch)
 			{
@@ -437,6 +454,28 @@ class RunPlan
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * What to do at a compost bin. A bin the run visits for is emptied whatever is carried, as that is
+	 * what the stop is for; one tended while there only while the player brings buckets. A bin with
+	 * room is filled only while the player carries something to compost, so it never holds up a stop.
+	 */
+	@Nullable
+	private static Step binStep(PatchStatus status, Carried carried, boolean anchor)
+	{
+		switch (status)
+		{
+			case READY:
+				return anchor || carried.hasAny(RunItems.COMPOST_BIN_BUCKETS) ? Step.HARVEST : null;
+			case FULL:
+				return Step.CLOSE;
+			case BIN_EMPTY:
+			case FILLING:
+				return carried.unnoted(RunItems.COMPOSTABLES) > 0 ? Step.FILL : null;
+			default:
+				return null;
+		}
 	}
 
 	@Nullable

@@ -559,4 +559,166 @@ public class RunPlanTest
 		assertNull(without.getSteps().get(FALADOR_ALLOTMENT_1));
 		assertTrue(without.getWithoutSeeds().contains(FALADOR_ALLOTMENT_1));
 	}
+
+	private static final FarmPatch AL_KHARID_CACTUS = FarmLocation.AL_KHARID.patches(PatchType.CACTUS).get(0);
+
+	@Test
+	public void aCactusIsCheckedClearedAndReplantedLikeATree()
+	{
+		RunPlan.Options options = new RunPlan.Options(Presets.only(PatchType.CACTUS), false, true, 99);
+		List<FarmLocation> stops = List.of(FarmLocation.AL_KHARID);
+
+		states.put(AL_KHARID_CACTUS, new PatchState(PatchStatus.CHECK_HEALTH, 0, Sapling.CACTUS));
+		assertEquals(Step.CHECK_HEALTH, plan(stops, options).getSteps().get(AL_KHARID_CACTUS));
+		states.put(AL_KHARID_CACTUS, new PatchState(PatchStatus.GROWN, 0, Sapling.CACTUS));
+		assertEquals(Step.REMOVE, plan(stops, options).getSteps().get(AL_KHARID_CACTUS));
+
+		// Once planted, its gardener takes six cadava berries, and a potato cactus's eight snape grass
+		states.put(AL_KHARID_CACTUS, new PatchState(PatchStatus.GROWING, 123, Sapling.CACTUS));
+		carried.put(ItemID.CADAVABERRIES, 6);
+		assertEquals(Step.PAY, plan(stops, options, Set.of(), Set.of(), Set.of(AL_KHARID_CACTUS), null).getSteps().get(AL_KHARID_CACTUS));
+		states.put(AL_KHARID_CACTUS, new PatchState(PatchStatus.GROWING, 123, Sapling.POTATO_CACTUS));
+		assertNull(plan(stops, options, Set.of(), Set.of(), Set.of(AL_KHARID_CACTUS), null).getSteps().get(AL_KHARID_CACTUS));
+		carried.put(ItemID.SNAPE_GRASS, 8);
+		assertEquals(Step.PAY, plan(stops, options, Set.of(), Set.of(), Set.of(AL_KHARID_CACTUS), null).getSteps().get(AL_KHARID_CACTUS));
+	}
+
+	@Test
+	public void exoticPatchesAreLeftOutBelowTheLevelToPlantThem()
+	{
+		FarmPatch belladonna = FarmLocation.DRAYNOR_MANOR.patches(PatchType.BELLADONNA).get(0);
+		set(belladonna, PatchStatus.EMPTY);
+		List<FarmLocation> stops = List.of(FarmLocation.DRAYNOR_MANOR);
+		RunPreset preset = Presets.only(PatchType.BELLADONNA);
+
+		assertNull(plan(stops, new RunPlan.Options(preset, false, false, 62)).getSteps().get(belladonna));
+		assertEquals(Step.PLANT, plan(stops, new RunPlan.Options(preset, false, false, 63)).getSteps().get(belladonna));
+	}
+
+	@Test
+	public void aCactusContractIsGrownOnARunWithCacti()
+	{
+		FarmPatch guildCactus = FarmLocation.FARMING_GUILD.patches(PatchType.CACTUS).get(0);
+		set(guildCactus, PatchStatus.EMPTY);
+		set(GUILD_HERB, PatchStatus.READY);
+		List<FarmLocation> stops = List.of(FarmLocation.FARMING_GUILD);
+		assertEquals(FarmingContract.CACTUS, FarmingContract.fromVarbit(48));
+		assertEquals(FarmingContract.POTATO_CACTUS, FarmingContract.fromVarbit(49));
+
+		RunPlan cacti = plan(stops, new RunPlan.Options(Presets.only(PatchType.CACTUS), false, false, 99), Set.of(), Set.of(),
+			FarmingContract.POTATO_CACTUS);
+		assertEquals(Step.PLANT, cacti.getSteps().get(guildCactus));
+		assertEquals(Integer.valueOf(ItemID.POTATO_CACTUS_SEED), cacti.getContractSeeds().get(guildCactus));
+
+		// A herb run passes the cactus by
+		assertNull(plan(stops, HERBS, Set.of(), Set.of(), FarmingContract.POTATO_CACTUS).getSteps().get(guildCactus));
+	}
+
+	private static final FarmPatch FALADOR_BIN = FarmLocation.FALADOR.patches(PatchType.COMPOST_BIN).get(0);
+
+	private RunPlan planBins(PatchRole role, Map<Integer, Integer> unnoted)
+	{
+		RunPreset bins = Presets.HERBS.withRole(PatchType.COMPOST_BIN, role);
+		return RunPlan.of(List.of(FarmLocation.FALADOR), states, Set.of(), Set.of(), Set.of(),
+			new RunPlan.Options(bins, false, false, 99), new Carried(carried, Map.of(), Set.of(), Map.of(), false, unnoted), null);
+	}
+
+	@Test
+	public void aCompostBinIsEmptiedFilledAndClosed()
+	{
+		// A bin the run visits for is emptied whatever is carried; one tended takes buckets
+		set(FALADOR_BIN, PatchStatus.READY);
+		assertEquals(Step.HARVEST, planBins(PatchRole.VISIT, Map.of()).getSteps().get(FALADOR_BIN));
+		assertNull(planBins(PatchRole.TEND, Map.of()).getSteps().get(FALADOR_BIN));
+		carried.put(ItemID.BUCKET_EMPTY, 15);
+		assertEquals(Step.HARVEST, planBins(PatchRole.TEND, Map.of()).getSteps().get(FALADOR_BIN));
+
+		// Filled only with something to compost, and closed once full
+		set(FALADOR_BIN, PatchStatus.BIN_EMPTY);
+		assertNull(planBins(PatchRole.VISIT, Map.of()).getSteps().get(FALADOR_BIN));
+		assertNull(planBins(PatchRole.VISIT, Map.of(ItemID.RANARR_SEED, 3)).getSteps().get(FALADOR_BIN));
+		assertEquals(Step.FILL, planBins(PatchRole.VISIT, Map.of(ItemID.WEEDS, 3)).getSteps().get(FALADOR_BIN));
+		set(FALADOR_BIN, PatchStatus.FILLING);
+		assertEquals(Step.FILL, planBins(PatchRole.TEND, Map.of(ItemID.POTATO, 2)).getSteps().get(FALADOR_BIN));
+		set(FALADOR_BIN, PatchStatus.FULL);
+		assertEquals(Step.CLOSE, planBins(PatchRole.TEND, Map.of()).getSteps().get(FALADOR_BIN));
+
+		// Rotting, there is nothing to do
+		set(FALADOR_BIN, PatchStatus.GROWING);
+		assertTrue(planBins(PatchRole.VISIT, Map.of(ItemID.WEEDS, 3)).getSteps().isEmpty());
+	}
+
+	private static final FarmPatch EAST_CORAL = FarmLocation.CORAL_NURSERIES.patches(PatchType.CORAL).get(0);
+
+	@Test
+	public void coralIsNeverCompostedAndIsPaidForWithTheCoralBelowIt()
+	{
+		RunPreset coral = Presets.only(PatchType.CORAL);
+		List<FarmLocation> stops = List.of(FarmLocation.CORAL_NURSERIES);
+		set(EAST_CORAL, PatchStatus.EMPTY);
+		carried.put(ItemID.BUCKET_COMPOST, 5);
+		assertEquals(Step.PLANT, plan(stops, new RunPlan.Options(coral, true, true, 99)).getSteps().get(EAST_CORAL));
+
+		// A pillar coral just planted: its keeper takes five elkhorn coral
+		states.put(EAST_CORAL, new PatchState(PatchStatus.GROWING, 123, Sapling.PILLAR_CORAL));
+		RunPlan.Options protect = new RunPlan.Options(coral, true, true, 99);
+		carried.put(ItemID.CORAL_ELKHORN, 5);
+		assertEquals(Step.PAY, plan(stops, protect, Set.of(), Set.of(), Set.of(EAST_CORAL), null).getSteps().get(EAST_CORAL));
+
+		// Only the nurseries the level allows are planted
+		set(EAST_CORAL, PatchStatus.EMPTY);
+		assertNull(plan(stops, new RunPlan.Options(coral, false, false, 27)).getSteps().get(EAST_CORAL));
+	}
+
+	private static final FarmPatch YANILLE_HOPS = FarmLocation.YANILLE.patches(PatchType.HOPS).get(0);
+	private static final FarmPatch CHAMPIONS_BUSH = FarmLocation.CHAMPIONS_GUILD.patches(PatchType.BUSH).get(0);
+
+	@Test
+	public void hopsTakeFourSeedsAndFibreCropsThree()
+	{
+		RunPlan.Options options = new RunPlan.Options(Presets.only(PatchType.HOPS), false, false, 99);
+		List<FarmLocation> stops = List.of(FarmLocation.YANILLE);
+		set(YANILLE_HOPS, PatchStatus.EMPTY);
+
+		carried.put(ItemID.HAMMERSTONE_HOP_SEED, 3);
+		assertNull(plan(stops, options).getSeedsFor().get(YANILLE_HOPS));
+		carried.put(ItemID.JUTE_SEED, 3);
+		RunPlan jute = plan(stops, options);
+		assertEquals(Integer.valueOf(ItemID.JUTE_SEED), jute.getSeedsFor().get(YANILLE_HOPS));
+		assertEquals(3, jute.seedsNeeded(PatchType.HOPS));
+	}
+
+	@Test
+	public void aBushIsCheckedDugUpAndReplantedLikeATree()
+	{
+		RunPlan.Options options = new RunPlan.Options(Presets.only(PatchType.BUSH), false, true, 99);
+		List<FarmLocation> stops = List.of(FarmLocation.CHAMPIONS_GUILD);
+
+		states.put(CHAMPIONS_BUSH, new PatchState(PatchStatus.CHECK_HEALTH, 0, Sapling.CADAVABERRY));
+		assertEquals(Step.CHECK_HEALTH, plan(stops, options).getSteps().get(CHAMPIONS_BUSH));
+		states.put(CHAMPIONS_BUSH, new PatchState(PatchStatus.GROWN, 0, Sapling.CADAVABERRY));
+		assertEquals(Step.REMOVE, plan(stops, options).getSteps().get(CHAMPIONS_BUSH));
+
+		states.put(CHAMPIONS_BUSH, new PatchState(PatchStatus.GROWING, 123, Sapling.CADAVABERRY));
+		carried.put(ItemID.BASKET_TOMATO_5, 3);
+		assertEquals(Step.PAY, plan(stops, options, Set.of(), Set.of(), Set.of(CHAMPIONS_BUSH), null).getSteps().get(CHAMPIONS_BUSH));
+
+		// Poison ivy can't get diseased, so its gardener is never paid
+		states.put(CHAMPIONS_BUSH, new PatchState(PatchStatus.GROWING, 123, Sapling.POISON_IVY));
+		assertNull(plan(stops, options, Set.of(), Set.of(), Set.of(CHAMPIONS_BUSH), null).getSteps().get(CHAMPIONS_BUSH));
+	}
+
+	@Test
+	public void aBushContractIsGrownOnARunWithBushes()
+	{
+		FarmPatch guildBush = FarmLocation.FARMING_GUILD.patches(PatchType.BUSH).get(0);
+		set(guildBush, PatchStatus.EMPTY);
+		List<FarmLocation> stops = List.of(FarmLocation.FARMING_GUILD);
+		assertEquals(FarmingContract.WHITEBERRY, FarmingContract.fromVarbit(5));
+
+		RunPlan bushes = plan(stops, new RunPlan.Options(Presets.only(PatchType.BUSH), false, false, 99), Set.of(), Set.of(),
+			FarmingContract.WHITEBERRY);
+		assertEquals(Integer.valueOf(ItemID.WHITEBERRY_BUSH_SEED), bushes.getContractSeeds().get(guildBush));
+		assertNull(plan(stops, HERBS, Set.of(), Set.of(), FarmingContract.WHITEBERRY).getSteps().get(guildBush));
+	}
 }

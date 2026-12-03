@@ -546,4 +546,99 @@ public class ChecklistTest
 		items.put(ItemID.POH_TABLET_FALADORTELEPORT, 1);
 		assertEquals(ChecklistItem.State.GOOD, find(build(magic(arceuus, Spellbook.ARCEUUS, 1)), "Falador: Falador Teleport").getState());
 	}
+
+	@Test
+	public void cactusSeedsArePaidForByTheirKind()
+	{
+		FarmPatch cactus = FarmLocation.AL_KHARID.patches(PatchType.CACTUS).get(0);
+		ready(cactus, PatchStatus.EMPTY);
+		items.put(ItemID.CACTUS_SEED, 2);
+		items.put(ItemID.POTATO_CACTUS_SEED, 1);
+		items.put(ItemID.CADAVABERRIES, 12);
+		Checklist.Options protect = new Checklist.Options(Presets.only(PatchType.CACTUS), false, true, false, List.of());
+
+		List<ChecklistItem> checklist = build(protect);
+		assertEquals(new ChecklistItem("Pay: cadava berries", "12 / 12", ChecklistItem.State.GOOD), find(checklist, "Pay: cadava berries"));
+		assertEquals(new ChecklistItem("Pay: snape grass", "0 / 8", ChecklistItem.State.MISSING), find(checklist, "Pay: snape grass"));
+		assertEquals(ChecklistItem.State.GOOD, find(checklist, "Cactus seeds").getState());
+		assertEquals(ChecklistItem.State.MISSING, find(checklist, "Seed dibber").getState());
+
+		// Seeds for a kind of patch the run doesn't cover aren't paid for
+		ready(FarmLocation.LUMBRIDGE.patches(PatchType.TREE).get(0));
+		assertNull(find(build(new Checklist.Options(Presets.TREES, false, true, false, List.of())), "Pay: cadava berries"));
+	}
+
+	@Test
+	public void aCactusWithoutItsSeedIsPaidForOnceItsKindIsKnown()
+	{
+		ready(FarmLocation.AL_KHARID.patches(PatchType.CACTUS).get(0), PatchStatus.EMPTY);
+		List<ChecklistItem> checklist = build(new Checklist.Options(Presets.only(PatchType.CACTUS), false, true, false, List.of()));
+		assertEquals(new ChecklistItem("Pay: for 1 more patch", "Bring seeds", ChecklistItem.State.UNSURE),
+			find(checklist, "Pay: for 1 more patch"));
+	}
+
+	@Test
+	public void readyCompostBinsAskForABinsWorthOfBuckets()
+	{
+		RunPreset bins = Presets.HERBS.withRole(PatchType.HERB, PatchRole.OFF).withRole(PatchType.COMPOST_BIN, PatchRole.VISIT);
+		ready(FarmLocation.FALADOR.patches(PatchType.COMPOST_BIN).get(0));
+		ready(FarmLocation.FARMING_GUILD.patches(PatchType.COMPOST_BIN).get(0));
+		items.put(ItemID.BUCKET_EMPTY, 20);
+		Checklist.Options options = new Checklist.Options(bins, false, false, false, List.of());
+
+		assertEquals(new ChecklistItem("Empty buckets", "20 / 45", ChecklistItem.State.MISSING), find(build(options), "Empty buckets"));
+		// Nothing is planted from a seed on a run of bins alone
+		assertNull(find(build(options), "Seed dibber"));
+
+		items.put(ItemID.BOTTOMLESS_COMPOST_BUCKET, 1);
+		assertEquals(new ChecklistItem("Empty buckets", "Bottomless", ChecklistItem.State.GOOD), find(build(options), "Empty buckets"));
+	}
+
+	@Test
+	public void underwaterStopsAskForDivingGear()
+	{
+		ready(FarmLocation.CORAL_NURSERIES.patches(PatchType.CORAL).get(0));
+		Checklist.Options coral = new Checklist.Options(Presets.only(PatchType.CORAL), false, false, false, List.of());
+		assertEquals(new ChecklistItem("Diving gear", "Not carried", ChecklistItem.State.MISSING), find(build(coral), "Diving gear"));
+
+		items.put(ItemID.HUNDRED_PIRATE_DIVING_HELMET, 1);
+		assertEquals(ChecklistItem.State.MISSING, find(build(coral), "Diving gear").getState());
+		items.put(ItemID.HUNDRED_PIRATE_DIVING_BACKPACK, 1);
+		assertEquals(new ChecklistItem("Diving gear", "Helmet & apparatus", ChecklistItem.State.GOOD), find(build(coral), "Diving gear"));
+
+		// At the seaweed it is only advised
+		items.clear();
+		states.clear();
+		ready(FarmLocation.FOSSIL_ISLAND_UNDERWATER.patches(PatchType.SEAWEED).get(0));
+		Checklist.Options seaweed = new Checklist.Options(Presets.only(PatchType.SEAWEED), false, false, false, List.of());
+		assertEquals(ChecklistItem.State.UNSURE, find(build(seaweed), "Diving gear").getState());
+		items.put(ItemID.MEDALLION_OF_THE_DEEP, 1);
+		assertEquals(new ChecklistItem("Diving gear", "Medallion", ChecklistItem.State.GOOD), find(build(seaweed), "Diving gear"));
+	}
+
+	@Test
+	public void diseasedCoralIsPruned()
+	{
+		ready(FarmLocation.CORAL_NURSERIES.patches(PatchType.CORAL).get(0), PatchStatus.DISEASED);
+		List<ChecklistItem> checklist = build(new Checklist.Options(Presets.only(PatchType.CORAL), false, false, false, List.of()));
+		assertEquals(ChecklistItem.State.MISSING, find(checklist, "Secateurs").getState());
+		assertNull(find(checklist, "Plant cure"));
+	}
+
+	@Test
+	public void vinesAskForSaltpetreAndATrowel()
+	{
+		List<FarmPatch> vines = FarmLocation.VINERY.patches(PatchType.GRAPES);
+		ready(vines.get(0), PatchStatus.EMPTY);
+		ready(vines.get(1), PatchStatus.EMPTY);
+		items.put(ItemID.GRAPE_SEED, 2);
+		items.put(ItemID.HOSIDIUS_SALTPETRE, 1);
+		List<ChecklistItem> checklist = build(new Checklist.Options(Presets.only(PatchType.GRAPES), true, false, false, List.of()));
+
+		assertEquals(new ChecklistItem("Saltpetre", "1 / 2", ChecklistItem.State.MISSING), find(checklist, "Saltpetre"));
+		assertEquals(ChecklistItem.State.MISSING, find(checklist, "Gardening trowel").getState());
+		assertEquals(new ChecklistItem("Grape seeds", "2 / 2", ChecklistItem.State.GOOD), find(checklist, "Grape seeds"));
+		// Vines aren't composted, even on a run that composts
+		assertNull(find(checklist, "Compost"));
+	}
 }

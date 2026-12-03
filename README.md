@@ -16,8 +16,8 @@ The side panel says which of these are missing.
 
 ## Features
 - **Runs of your own.** A herb run and a tree run are ready to go; pick one at the top of the side panel, or make
-  your own with New. A run sets each kind of patch (herbs, flowers, allotments, trees, fruit trees and the special
-  trees) to "Visit for",
+  your own with New. A run sets each kind of patch (herbs, flowers, allotments, trees, fruit trees, the special trees, hops,
+  bushes, the exotic patches and compost bins) to "Visit for",
   "Tend while there" or off. A location becomes a stop when a patch it visits for needs attention when the run
   starts, and patches it tends get done at the stops it makes anyway, while your seeds last. Each location can be
   left out, or have a kind of patch left out, such as the fruit tree at the Farming Guild, right from its card in
@@ -54,6 +54,34 @@ The side panel says which of these are missing.
   spade rather than taken down by the gardener. Celastrus bark and crystal shards are harvested with an axe. A
   crystal tree can't get diseased, so there is no payment for it. The spirit tree gardener wants 5 monkey nuts, a
   monkey bar and a ground tooth, and the checklist counts each.
+- **Hops and bushes.** Hops north of Lumbridge, at McGrubor's Wood, Yanille, Entrana and Aldarin, and bushes at
+  the Champions' Guild, Rimmington, south of Ardougne, Etceteria and the Farming Guild each get a row under Hops &
+  bushes. A hops patch takes four seeds of hops or barley, or three of jute, flax, hemp or cotton, and each crop's
+  gardener payment is counted from the seeds you carry. A bush goes through its health check like a tree, is then
+  dug up with a spade (pick its berries first if you want them) and replanted; diseased bushes are pruned, and
+  poison ivy needs no payment. A Farming Guild bush contract is planted on a run with bushes. Entrana's boat won't
+  take most weapons or armour.
+- **Exotic patches.** Mushrooms west of Canifis, belladonna at Draynor Manor and in Auburnvale, cacti in Al
+  Kharid and the Farming Guild, giant seaweed underwater off Fossil Island, and coral at the Coral Nurseries beneath
+  the Great Conch each get a row in the run's patch list, under Exotic, so a run can visit for them or tend them
+  alongside other patches. A cactus or potato cactus goes through its health check like a tree, is then
+  cleared with a spade (pick its spines or potatoes first if you want them) and replanted, and its gardener is
+  paid 6 cadava berries for a cactus or 8 snape grass for a potato cactus. Mernia protects each seaweed patch for
+  200 numulites, and Chet each coral nursery for 5 of the coral below it: giant seaweed for elkhorn, elkhorn coral
+  for pillar and pillar coral for umbral. Coral can't be composted, and diseased coral is pruned. For the
+  underwater patches the checklist asks for a medallion of the deep, or a fishbowl helmet and diving apparatus:
+  needed at the Coral Nurseries, advised at the seaweed. The twelve vines of the Hosidius Vinery are planted after
+  treating the soil with saltpetre, which the checklist asks for along with a gardening trowel; Gallow protects
+  them for free, and they aren't composted. Mushrooms and belladonna can't be protected.
+  Their seeds have a section of their own in the bank filter, and a Farming Guild contract for a cactus
+  or potato cactus is planted on a run with cacti.
+- **Compost bins.** The bins beside the herb patches, in Prifddinas, and the Farming Guild's big bin have a row of
+  their own under Compost. "Visit for" makes a compost run: a bin is a stop once Time Tracking expects it to be
+  ready to take from, or when it is full and waiting to be closed. "Tend while there" empties a ready bin at the
+  stops the run makes anyway, while you carry empty buckets. At a bin the steps are Take compost, Fill bin and
+  Close bin; filling is only a step while you carry weeds or allotment produce, so leave "Note allotments &
+  flowers" off to compost them. The checklist asks for a bin's worth of empty buckets for each ready bin (15, or
+  30 for the big bin), or a bottomless compost bucket, and the bank filter shows them.
 - **Spellbook.** Each run can name the spellbook to be on for it. The checklist says whether you are on it, and a
   teleport spell from another spellbook only counts as its tablet, in the checklist and the bank filter alike.
 - **Resurrect Crops.** With 78 Magic, a run can use the Arceuus spell on dead patches. "Remind me" says at a dead
@@ -101,7 +129,11 @@ can't be finished, its "Skip stop" button leaves it out of the rest of the run.
 - Patches you haven't visited since they last changed are as Time Tracking predicts them.
 - Tree Gnome Village has no teleport item; pick the fairy ring, or let Shortest Path route there by spirit tree.
 - The hardwood patch at Anglers' Retreat isn't included, as it is only reached by boat.
-- Hops, bush, cactus, mushroom, belladonna, seaweed, anima and hespori patches aren't part of a run.
+- Anima and hespori patches aren't part of a run.
+- Time Tracking can't tell a vine patch treated with saltpetre from one that isn't, so the checklist asks for
+  saltpetre for every vine to plant. A vine that has died once its grapes are picked isn't known to it either.
+- The Coral Nurseries take Troubled Tortugans, which the plugin doesn't check, as with Locus Oasis and its quest.
+  Shortest Path may not know the way underwater.
 
 ## Development
 Run a development client with the plugin loaded:

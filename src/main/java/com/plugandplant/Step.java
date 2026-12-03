@@ -28,6 +28,14 @@ public enum Step
 	COMPOST("Compost", new Color(0xD9, 0x8E, 0x3A)),
 	PLANT("Plant", new Color(0x4C, 0xC3, 0xF0)),
 	/**
+	 * Put what the player carries to compost into a compost bin.
+	 */
+	FILL("Fill", new Color(0xB5, 0x8B, 0x5A)),
+	/**
+	 * Close a full compost bin, so it starts to rot.
+	 */
+	CLOSE("Close", new Color(0xB5, 0x8B, 0x5A)),
+	/**
 	 * Pay the gardener to protect a newly planted tree.
 	 */
 	PAY("Pay", new Color(0xFF, 0x6E, 0xC7)),

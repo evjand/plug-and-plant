@@ -12,7 +12,7 @@ enum RunOption
 {
 	COMPOST("Compost", "Compost each patch you plant, while you carry compost"),
 	PROTECT("Pay gardeners",
-		"Pay each gardener to protect the tree you plant. The checklist and bank filter show the payment each sapling takes."),
+		"Pay each gardener to protect the tree or cactus you plant. The checklist and bank filter show the payment each takes."),
 	NOTE_HERBS("Note herbs",
 		"Once the herb patch is replanted, use your herbs on the tool leprechaun to note them before the next patch"),
 	NOTE_ALLOTMENTS_AND_FLOWERS("Note allotments & flowers",
@@ -31,7 +31,7 @@ enum RunOption
 		switch (this)
 		{
 			case PROTECT:
-				return preset.includesTrees();
+				return preset.includesProtectable();
 			case NOTE_HERBS:
 				return preset.includes(PatchType.HERB);
 			case NOTE_ALLOTMENTS_AND_FLOWERS:

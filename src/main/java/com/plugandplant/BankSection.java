@@ -24,6 +24,10 @@ enum BankSection
 	 * Saplings for the special tree patches: hardwood, calquat, spirit, celastrus, redwood and crystal.
 	 */
 	SPECIAL_SAPLINGS("Special tree saplings"),
+	/**
+	 * Seeds for the exotic patches: mushroom spores, belladonna and cactus seeds.
+	 */
+	EXOTIC_SEEDS("Exotic seeds"),
 	PAYMENTS("Gardener payments"),
 	TELEPORTS("Teleports"),
 	/**

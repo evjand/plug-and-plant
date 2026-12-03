@@ -29,7 +29,8 @@ class RunPreset
 	 */
 	static final List<PatchType> TYPES = List.of(PatchType.HERB, PatchType.FLOWER, PatchType.ALLOTMENT, PatchType.TREE,
 		PatchType.FRUIT_TREE, PatchType.HARDWOOD_TREE, PatchType.CALQUAT, PatchType.SPIRIT_TREE, PatchType.CELASTRUS,
-		PatchType.REDWOOD, PatchType.CRYSTAL_TREE);
+		PatchType.REDWOOD, PatchType.CRYSTAL_TREE, PatchType.HOPS, PatchType.BUSH, PatchType.MUSHROOM, PatchType.BELLADONNA,
+		PatchType.CACTUS, PatchType.SEAWEED, PatchType.CORAL, PatchType.GRAPES, PatchType.COMPOST_BIN);
 
 	String id;
 	String name;
@@ -117,6 +118,22 @@ class RunPreset
 	boolean includesTrees()
 	{
 		return TYPES.stream().anyMatch(type -> type.isTree() && includes(type));
+	}
+
+	/**
+	 * Whether the run covers patches whose gardener can be paid to protect them: trees and cacti.
+	 */
+	boolean includesProtectable()
+	{
+		return TYPES.stream().anyMatch(type -> type.isProtectable() && includes(type));
+	}
+
+	/**
+	 * Whether the run plants anything from a seed, which takes a seed dibber.
+	 */
+	boolean plantsSeeds()
+	{
+		return TYPES.stream().anyMatch(type -> !type.isTree() && !type.isCompostBin() && includes(type));
 	}
 
 	/**

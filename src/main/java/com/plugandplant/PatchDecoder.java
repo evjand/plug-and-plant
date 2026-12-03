@@ -23,6 +23,16 @@ final class PatchDecoder
 	static PatchState predict(PatchType type, @Nullable String stored, long now,
 		@Nullable Integer offsetPrecisionMins, @Nullable Integer offsetMins)
 	{
+		return predict(type, type.getStateTable(), stored, now, offsetPrecisionMins, offsetMins);
+	}
+
+	/**
+	 * @param table what each varbit value means for this patch, which can differ from its type's, as
+	 *              for the Farming Guild's big compost bin
+	 */
+	static PatchState predict(PatchType type, int[] table, @Nullable String stored, long now,
+		@Nullable Integer offsetPrecisionMins, @Nullable Integer offsetMins)
+	{
 		if (stored == null)
 		{
 			return PatchState.UNKNOWN;
@@ -46,7 +56,6 @@ final class PatchDecoder
 			return PatchState.UNKNOWN;
 		}
 
-		int[] table = type.getStateTable();
 		if (seenAt <= 0 || value < 0 || value >= table.length)
 		{
 			return PatchState.UNKNOWN;
@@ -57,7 +66,7 @@ final class PatchDecoder
 		if (code >= 0)
 		{
 			// A healthy crop with that many growth ticks to go, counted from the tick it was seen in
-			int tick = type.getTickMinutes();
+			int tick = type.tickMinutes(value);
 			long seenTick = tickTime(tick, 0, seenAt, offsetPrecisionMins, offsetMins);
 			long readyAt = tickTime(tick, code, seenTick, offsetPrecisionMins, offsetMins);
 			return readyAt <= now
@@ -89,6 +98,12 @@ final class PatchDecoder
 				return PatchStatus.GROWN;
 			case PatchStateTables.STUMP:
 				return PatchStatus.STUMP;
+			case PatchStateTables.BIN_EMPTY:
+				return PatchStatus.BIN_EMPTY;
+			case PatchStateTables.FILLING:
+				return PatchStatus.FILLING;
+			case PatchStateTables.FULL:
+				return PatchStatus.FULL;
 			default:
 				return PatchStatus.UNKNOWN;
 		}

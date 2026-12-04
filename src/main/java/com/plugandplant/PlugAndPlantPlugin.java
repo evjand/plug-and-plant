@@ -1014,6 +1014,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		boolean useHouse = false;
 		boolean useSpells = false;
 		boolean useFairyRings = false;
+		boolean useSpiritTrees = false;
 		for (FarmLocation location : stops)
 		{
 			// The anchors' seeds are what make the stop worth it; a contract patch needs the contract's
@@ -1033,6 +1034,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			useHouse |= choice.isViaHouse();
 			useSpells |= choice.isSpell() && choice.castableOn(preset.getSpellbook());
 			useFairyRings |= choice == Teleport.FAIRY_RING;
+			useSpiritTrees |= choice == Teleport.SPIRIT_TREE;
 		}
 
 		// Shortest Path looks at the inventory once per search, so the route notes what it would find
@@ -1053,7 +1055,8 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			routeStops = Map.of(next.getKey(), next.getValue());
 		}
 
-		return new Route(preset, routeStops, config.carriedTeleportsOnly(), useHouse, useSpells, useFairyRings, routeItems);
+		return new Route(preset, routeStops, config.carriedTeleportsOnly(), useHouse, useSpells, useFairyRings, useSpiritTrees,
+			routeItems);
 	}
 
 	/**

@@ -266,7 +266,8 @@ final class Checklist
 		{
 			Teleport choice = settings.getOrDefault(location, LocationSettings.DEFAULT).getTeleport();
 			List<Teleport> teleports = location.teleportsFor(choice);
-			if (teleports.isEmpty())
+			// No teleport, or one that takes nothing to bring
+			if (teleports.stream().allMatch(teleport -> teleport.bankItemIds().isEmpty()))
 			{
 				continue;
 			}

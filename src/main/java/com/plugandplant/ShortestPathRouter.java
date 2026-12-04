@@ -172,6 +172,10 @@ class ShortestPathRouter
 		{
 			settings.put("useFairyRings", true);
 		}
+		if (route.isUseSpiritTrees())
+		{
+			settings.put("useSpiritTrees", true);
+		}
 		if (!settings.isEmpty())
 		{
 			data.put("config", settings);

@@ -163,6 +163,12 @@ public enum FarmLocation
 		new Patches(6702).tree(PatchType.HARDWOOD_TREE, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(1687, 2972, 0),
 			NpcID.FROG_QUEST_MARCELLUS),
 		Teleport.QUETZAL_WHISTLE, Teleport.FAIRY_RING),
+	// Reached by the rowboat from Corsair Cove, once the player has built it on the island; the teleports are to the rowboat
+	ANGLERS_RETREAT("Anglers' Retreat", 20,
+		new Patches(9770).tree(PatchType.HARDWOOD_TREE, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(2471, 2703, 0),
+			NpcID.FARMING_GARDENER_HARDWOOD_TREE_5),
+		Teleport.MYTHICAL_CAPE, Teleport.HUNTER_CAPE, Teleport.FELDIP_HILLS_TELEPORT, Teleport.SAILORS_AMULET,
+		Teleport.SPIRIT_TREE),
 	PORT_SARIM("Port Sarim", 20,
 		new Patches(12082).tree(PatchType.SPIRIT_TREE, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(3060, 3258, 0),
 			NpcID.FARMING_GARDENER_SPIRIT_TREE_1),

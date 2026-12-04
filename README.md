@@ -43,7 +43,7 @@ The side panel says which of these are missing.
   gardener is highlighted from the moment the tree is in. Without the payment on you, the step is skipped and the
   tree goes unprotected.
 - **Special trees.** Make a run that visits for any of these, alone or alongside other patches:
-  - Hardwood trees on Fossil Island (three patches) and at Locus Oasis.
+  - Hardwood trees on Fossil Island (three patches), at Locus Oasis and at Anglers' Retreat.
   - Calquats at Tai Bwo Wannai, Kastori and the Summer Shore.
   - Spirit trees at Port Sarim, Etceteria, Brimhaven, Hosidius and the Farming Guild. A run only goes to an empty
     spirit tree patch while your Farming level lets you plant another: one tree at 83, two at 88, three at 93,
@@ -110,10 +110,11 @@ The side panel says which of these are missing.
   their own, and items to never show, by name or item ID; * in a name matches any text, so "Ring of dueling*"
   covers every charge. This also covers new items the plugin doesn't know about yet.
 - **Preferred teleports.** Pick what to bring for each location, shared by every run: any teleport item that goes
-  there, one in particular, your house, a fairy ring, or nothing. Teleports are named after their item or spell; a
-  spell with a tablet, such as Falador Teleport, is one choice that the tablet or the runes satisfy, and the bank
-  filter shows both. House takes a house tablet, the Teleport to House runes or a Construction cape. During a run
-  Shortest Path is limited to the teleport items you carry, so the route follows what you brought.
+  there, one in particular, your house, a fairy ring, a spirit tree (for Anglers' Retreat), or nothing. Teleports are
+  named after their item or spell; a spell with a tablet, such as Falador Teleport, is one choice that the tablet or
+  the runes satisfy, and the bank filter shows both. House takes a house tablet, the Teleport to House runes or a
+  Construction cape. During a run Shortest Path is limited to the teleport items you carry, so the route follows what
+  you brought.
 - **Stop order.** A setting picks how the next stop is chosen: whichever is quickest to reach from where you are
   (the default), or the order of the OSRS Wiki's farming run guides.
 - **Farming contracts.** If your Farming Guild contract is for a crop a run grows (a seed crop on a run with seed
@@ -132,7 +133,8 @@ can't be finished, its "Skip stop" button leaves it out of the rest of the run.
 - Routes to the underwater patches end where you go down: the rowboat's island off Fossil Island, as Shortest Path
   doesn't know the dive, and the steps at the end of the Great Conch's dock.
 - Tree Gnome Village has no teleport item; pick the fairy ring, or let Shortest Path route there by spirit tree.
-- The hardwood patch at Anglers' Retreat isn't included, as it is only reached by boat.
+- Routes to Anglers' Retreat take the rowboat from Corsair Cove, which has to be built on the island first. The plugin
+  doesn't check that it has been.
 - Anima and hespori patches aren't part of a run.
 - Time Tracking can't tell a vine patch treated with saltpetre from one that isn't, so the checklist asks for
   saltpetre for every vine to plant. A vine that has died once its grapes are picked isn't known to it either.

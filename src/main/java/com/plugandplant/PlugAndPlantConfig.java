@@ -10,25 +10,6 @@ public interface PlugAndPlantConfig extends Config
 {
 	String GROUP = "plugandplant";
 
-	enum StopOrder
-	{
-		NEAREST("Nearest next"),
-		RECOMMENDED("Recommended order");
-
-		private final String label;
-
-		StopOrder(String label)
-		{
-			this.label = label;
-		}
-
-		@Override
-		public String toString()
-		{
-			return label;
-		}
-	}
-
 	enum ChecklistOverlayMode
 	{
 		NEVER("Never"),
@@ -57,6 +38,8 @@ public interface PlugAndPlantConfig extends Config
 	String GRACEFUL = "graceful";
 	String VOLCANIC_ASH = "volcanicAsh";
 	String PROTECT_TREES = "protectTrees";
+	// Before each run had its own, one stop order for all runs; runs saved without one still follow it
+	String STOP_ORDER = "stopOrder";
 	/**
 	 * The kind of run the side panel shows.
 	 */
@@ -196,19 +179,6 @@ public interface PlugAndPlantConfig extends Config
 	default boolean showBankButton()
 	{
 		return true;
-	}
-
-	@ConfigItem(
-		keyName = "stopOrder",
-		name = "Stop order",
-		description = "Nearest next: route to whichever stop left is quickest to reach from where you are. "
-			+ "Recommended order: visit the stops in the order of the OSRS Wiki's farming run guides.",
-		position = 0,
-		section = routingSection
-	)
-	default StopOrder stopOrder()
-	{
-		return StopOrder.NEAREST;
 	}
 
 	@ConfigItem(

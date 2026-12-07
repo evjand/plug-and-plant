@@ -54,6 +54,15 @@ class PlugAndPlantPanel extends PluginPanel
 
 		void setResurrect(ResurrectCrops.Mode mode);
 
+		void setStopOrder(StopOrder stopOrder);
+
+		/**
+		 * Moves a location one place in the run's own order.
+		 *
+		 * @param step -1 for earlier, 1 for later
+		 */
+		void moveLocation(FarmLocation location, int step);
+
 		void setPatchExcluded(FarmLocation location, PatchType type, boolean excluded);
 
 		void selectPreset(String id);
@@ -94,6 +103,11 @@ class PlugAndPlantPanel extends PluginPanel
 		private final JLabel status = new JLabel();
 		private final JComboBox<Teleport> teleport;
 		/**
+		 * Move the location in the run's own order; shown only for {@link StopOrder#CUSTOM}.
+		 */
+		private final JButton up = linkButton("\u25B2");
+		private final JButton down = linkButton("\u25BC");
+		/**
 		 * A switch for each kind of patch the preset covers here, when there is more than one.
 		 */
 		private final JPanel types = new JPanel(new GridLayout(0, 2, 4, 0));
@@ -122,6 +136,7 @@ class PlugAndPlantPanel extends PluginPanel
 	private final JComboBox<PanelState.PresetChoice> presetBox = new JComboBox<>();
 	private final JComboBox<Spellbook> spellbook = new JComboBox<>(Spellbook.values());
 	private final JComboBox<ResurrectCrops.Mode> resurrect = new JComboBox<>(ResurrectCrops.Mode.values());
+	private final JComboBox<StopOrder> stopOrder = new JComboBox<>(StopOrder.values());
 	/**
 	 * The Resurrect Crops choice, shown while the player has the Magic level for the spell.
 	 */
@@ -339,6 +354,21 @@ class PlugAndPlantPanel extends PluginPanel
 		setup.add(leftAligned(magic));
 
 		setup.add(leftAligned(sectionTitle("Locations")));
+		JPanel orderCard = card();
+		orderCard.setLayout(new GridLayout(0, 1, 0, 2));
+		stopOrder.setFont(FontManager.getRunescapeSmallFont());
+		stopOrder.setToolTipText("<html>Nearest next: route to whichever stop left is quickest to reach from where you are.<br>"
+			+ "Wiki guide order: visit the stops in the order of the OSRS Wiki's farming run guides.<br>"
+			+ "My order: visit the stops in the order of the locations below; move them with the arrows.</html>");
+		stopOrder.addActionListener(e ->
+		{
+			if (!updating && stopOrder.getSelectedItem() != null)
+			{
+				listener.setStopOrder((StopOrder) stopOrder.getSelectedItem());
+			}
+		});
+		orderCard.add(choiceLine("Stop order", stopOrder));
+		setup.add(leftAligned(orderCard));
 		locations.setLayout(new BoxLayout(locations, BoxLayout.Y_AXIS));
 		setup.add(leftAligned(locations));
 		for (FarmLocation location : FarmLocation.values())
@@ -358,7 +388,20 @@ class PlugAndPlantPanel extends PluginPanel
 			row.enabled.setToolTipText("Stop at " + location.getDisplayName() + " on runs");
 			row.enabled.addActionListener(e -> changed.run());
 			row.status.setFont(FontManager.getRunescapeSmallFont());
-			block.add(leftAligned(row(row.enabled, row.status)));
+			row.up.setToolTipText("Visit " + location.getDisplayName() + " earlier in this run");
+			row.up.addActionListener(e -> listener.moveLocation(location, -1));
+			row.down.setToolTipText("Visit " + location.getDisplayName() + " later in this run");
+			row.down.addActionListener(e -> listener.moveLocation(location, 1));
+			JPanel statusAndMoves = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+			statusAndMoves.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			statusAndMoves.add(row.status);
+			statusAndMoves.add(row.up);
+			statusAndMoves.add(row.down);
+			JPanel top = new JPanel(new BorderLayout(6, 0));
+			top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			top.add(row.enabled, BorderLayout.CENTER);
+			top.add(statusAndMoves, BorderLayout.EAST);
+			block.add(leftAligned(top));
 
 			// A quiet second line: the teleport is set once and rarely changed
 			row.teleport.setToolTipText("What to bring to get to " + location.getDisplayName()
@@ -546,6 +589,8 @@ class PlugAndPlantPanel extends PluginPanel
 		resurrect.setSelectedItem(preset.getResurrect());
 		resurrect.setEnabled(state.isLoggedIn());
 		resurrectLine.setVisible(state.getMagicLevel() >= ResurrectCrops.MAGIC_LEVEL);
+		stopOrder.setSelectedItem(preset.getStopOrder());
+		stopOrder.setEnabled(state.isLoggedIn());
 
 		// The locations with something the preset covers, in the order it visits them
 		List<FarmLocation> presetLocations = preset.locations();
@@ -567,6 +612,13 @@ class PlugAndPlantPanel extends PluginPanel
 			row.enabled.setEnabled(state.isLoggedIn());
 			row.teleport.setSelectedItem(settings.getTeleport());
 			row.teleport.setEnabled(state.isLoggedIn());
+
+			boolean ownOrder = preset.getStopOrder() == StopOrder.CUSTOM;
+			int index = presetLocations.indexOf(location);
+			row.up.setVisible(ownOrder);
+			row.down.setVisible(ownOrder);
+			row.up.setEnabled(state.isLoggedIn() && index > 0);
+			row.down.setEnabled(state.isLoggedIn() && index < presetLocations.size() - 1);
 
 			List<PatchType> types = preset.typesAt(location);
 			if (!types.equals(row.shownTypes))

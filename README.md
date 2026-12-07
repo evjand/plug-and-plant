@@ -117,9 +117,11 @@ The side panel says which of these are missing.
   the runes satisfy, and the bank filter shows both. House takes a house tablet, the Teleport to House runes or a
   Construction cape. During a run Shortest Path is limited to the teleport items you carry, so the route follows what
   you brought.
-- **Stop order.** A setting picks how the next stop is chosen: whichever is quickest to reach from where you are
-  (the default), or the order of the OSRS Wiki's farming run guides. A run that visits for trees and herbs alike
-  does the trees first, as they take longest to grow.
+- **Stop order.** Each run picks how its next stop is chosen, at the top of its locations: whichever is quickest to
+  reach from where you are (the default), the order of the OSRS Wiki's farming run guides, or your own order. In
+  the guides' order, a run that visits for trees and herbs alike does the trees first, as they take longest to
+  grow. With "My order", arrows on each location card move it earlier or later, and the cards show the order the
+  run takes; a location with nothing to do is passed over.
 - **Farming contracts.** If your Farming Guild contract is for a crop a run grows (a seed crop on a run with seed
   patches, a tree on one with trees) and the guild is on that run, the guild's patch is planned with the contract
   seed or sapling.

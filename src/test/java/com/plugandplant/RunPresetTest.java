@@ -103,9 +103,56 @@ public class RunPresetTest
 			.withNoteHerbs(true)
 			.withNoteAllotmentsAndFlowers(true)
 			.withSpellbook(Spellbook.ARCEUUS)
-			.withResurrect(ResurrectCrops.Mode.REMIND);
+			.withResurrect(ResurrectCrops.Mode.REMIND)
+			.withStopOrder(StopOrder.CUSTOM)
+			.withMoved(FarmLocation.HARMONY, -1);
 
 		assertEquals(custom, PresetStore.roundTrip(new Gson(), custom));
+	}
+
+	@Test
+	public void aRunCanBeVisitedInThePlayersOwnOrder()
+	{
+		RunPreset trees = Presets.TREES.withStopOrder(StopOrder.CUSTOM);
+		// Until something is moved, the player's order is the guides'
+		assertEquals(Presets.TREES.locations(), trees.locations());
+
+		List<FarmLocation> before = trees.locations();
+		RunPreset moved = trees.withMoved(before.get(1), -1);
+		assertEquals(before.get(1), moved.locations().get(0));
+		assertEquals(before.get(0), moved.locations().get(1));
+		assertEquals(before.subList(2, before.size()), moved.locations().subList(2, before.size()));
+		// The ends don't move any further
+		assertEquals(moved, moved.withMoved(moved.locations().get(0), -1));
+		List<FarmLocation> last = moved.locations();
+		assertEquals(moved, moved.withMoved(last.get(last.size() - 1), 1));
+
+		RunPreset lastFirst = trees;
+		for (int i = 0; i < before.size(); i++)
+		{
+			lastFirst = lastFirst.withMoved(before.get(before.size() - 1), -1);
+		}
+		assertEquals(before.get(before.size() - 1), lastFirst.locations().get(0));
+		// The route goes the same way
+		assertEquals(List.of(before.get(before.size() - 1), before.get(0)),
+			PlugAndPlantPlugin.orderedStops(lastFirst, Set.of(before.get(0), before.get(before.size() - 1)), null));
+
+		// The order is kept when another one is picked for a while
+		assertEquals(Presets.TREES.locations(), moved.withStopOrder(StopOrder.RECOMMENDED).locations());
+		assertEquals(moved.locations(), moved.withStopOrder(StopOrder.RECOMMENDED).withStopOrder(StopOrder.CUSTOM).locations());
+	}
+
+	@Test
+	public void runsSavedBeforeEachHadAStopOrderFollowTheOldSetting()
+	{
+		String json = "{\"id\":\"herb\",\"name\":\"Herb run\",\"roles\":{\"HERB\":\"VISIT\"}}";
+		assertEquals(StopOrder.NEAREST, PresetStore.fromJson(new Gson(), json).getStopOrder());
+		assertEquals(StopOrder.RECOMMENDED, PresetStore.fromJson(new Gson(), json, StopOrder.RECOMMENDED).getStopOrder());
+		// One saved with its own keeps it, and unknown locations in its order are skipped
+		RunPreset own = PresetStore.fromJson(new Gson(), "{\"id\":\"herb\",\"stopOrder\":\"CUSTOM\","
+			+ "\"customOrder\":[\"HARMONY\",\"ATLANTIS\",\"FALADOR\"]}", StopOrder.RECOMMENDED);
+		assertEquals(StopOrder.CUSTOM, own.getStopOrder());
+		assertEquals(List.of(FarmLocation.HARMONY, FarmLocation.FALADOR), own.getCustomOrder());
 	}
 
 	@Test

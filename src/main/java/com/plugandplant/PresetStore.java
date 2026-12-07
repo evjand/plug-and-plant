@@ -54,6 +54,8 @@ class PresetStore
 		boolean noteAllotmentsAndFlowers;
 		String spellbook;
 		String resurrect;
+		String stopOrder;
+		List<String> customOrder;
 	}
 
 	@Inject
@@ -82,9 +84,10 @@ class PresetStore
 				{
 				}.getType());
 				List<RunPreset> presets = new ArrayList<>();
+				StopOrder legacyOrder = legacyStopOrder();
 				for (Stored each : stored)
 				{
-					presets.add(fromStored(each));
+					presets.add(fromStored(each, legacyOrder));
 				}
 				if (!presets.isEmpty())
 				{
@@ -171,16 +174,27 @@ class PresetStore
 		boolean volcanicAsh = legacyFlag(PlugAndPlantConfig.VOLCANIC_ASH, false);
 
 		RunPreset herbs = RunPreset.herbRun()
+			.withStopOrder(legacyStopOrder())
 			.withRole(PatchType.FLOWER, legacyFlag(PlugAndPlantConfig.FLOWERS, false) ? PatchRole.TEND : PatchRole.OFF)
 			.withRole(PatchType.ALLOTMENT, legacyFlag(PlugAndPlantConfig.ALLOTMENTS, false) ? PatchRole.TEND : PatchRole.OFF)
 			.withCompost(compost).withProtect(protect).withGraceful(graceful).withVolcanicAsh(volcanicAsh);
 		herbs = herbs.withDisabledLocations(legacyDisabled(""));
 
 		RunPreset trees = RunPreset.treeRun()
+			.withStopOrder(legacyStopOrder())
 			.withCompost(compost).withProtect(protect).withGraceful(graceful).withVolcanicAsh(volcanicAsh)
 			.withDisabledLocations(legacyDisabled(LEGACY_TREE_KEY_PREFIX));
 
 		return List.of(herbs, trees);
+	}
+
+	/**
+	 * The stop order every run followed before each had its own.
+	 */
+	private StopOrder legacyStopOrder()
+	{
+		StopOrder order = parse(StopOrder.class, configManager.getConfiguration(PlugAndPlantConfig.GROUP, PlugAndPlantConfig.STOP_ORDER));
+		return order == null ? StopOrder.NEAREST : order;
 	}
 
 	private boolean legacyFlag(String key, boolean otherwise)
@@ -228,13 +242,18 @@ class PresetStore
 		stored.noteAllotmentsAndFlowers = preset.isNoteAllotmentsAndFlowers();
 		stored.spellbook = preset.getSpellbook().name();
 		stored.resurrect = preset.getResurrect().name();
+		stored.stopOrder = preset.getStopOrder().name();
+		stored.customOrder = new ArrayList<>();
+		preset.getCustomOrder().forEach(location -> stored.customOrder.add(location.name()));
 		return stored;
 	}
 
 	/**
 	 * Names this version doesn't know, from a later one, are skipped.
+	 *
+	 * @param legacyOrder the stop order for a preset saved before each had its own
 	 */
-	static RunPreset fromStored(Stored stored)
+	static RunPreset fromStored(Stored stored, StopOrder legacyOrder)
 	{
 		Map<PatchType, PatchRole> roles = new EnumMap<>(PatchType.class);
 		for (PatchType type : RunPreset.TYPES)
@@ -296,12 +315,27 @@ class PresetStore
 		// Presets saved before these settings were added read as any spellbook, without the spell
 		Spellbook spellbook = parse(Spellbook.class, stored.spellbook);
 		ResurrectCrops.Mode resurrect = parse(ResurrectCrops.Mode.class, stored.resurrect);
+		StopOrder stopOrder = parse(StopOrder.class, stored.stopOrder);
+
+		List<FarmLocation> customOrder = new ArrayList<>();
+		if (stored.customOrder != null)
+		{
+			for (String name : stored.customOrder)
+			{
+				FarmLocation location = parse(FarmLocation.class, name);
+				if (location != null && !customOrder.contains(location))
+				{
+					customOrder.add(location);
+				}
+			}
+		}
 
 		return new RunPreset(stored.id == null ? "preset" : stored.id, stored.name == null ? "Run" : stored.name,
 			Collections.unmodifiableMap(roles), Collections.unmodifiableSet(disabled), Collections.unmodifiableMap(excluded),
 			stored.compost, stored.protect, stored.graceful, stored.volcanicAsh, stored.noteHerbs,
 			stored.noteAllotmentsAndFlowers, spellbook == null ? Spellbook.ANY : spellbook,
-			resurrect == null ? ResurrectCrops.Mode.OFF : resurrect);
+			resurrect == null ? ResurrectCrops.Mode.OFF : resurrect, stopOrder == null ? legacyOrder : stopOrder,
+			List.copyOf(customOrder));
 	}
 
 	@Nullable
@@ -326,7 +360,15 @@ class PresetStore
 	 */
 	static RunPreset fromJson(Gson gson, String json)
 	{
-		return fromStored(gson.fromJson(json, Stored.class));
+		return fromJson(gson, json, StopOrder.NEAREST);
+	}
+
+	/**
+	 * For tests: a preset read from how a version saved it, by a player whose runs all followed a stop order.
+	 */
+	static RunPreset fromJson(Gson gson, String json, StopOrder legacyOrder)
+	{
+		return fromStored(gson.fromJson(json, Stored.class), legacyOrder);
 	}
 
 	/**
@@ -334,6 +376,6 @@ class PresetStore
 	 */
 	static RunPreset roundTrip(Gson gson, RunPreset preset)
 	{
-		return fromStored(gson.fromJson(gson.toJson(toStored(preset)), Stored.class));
+		return fromStored(gson.fromJson(gson.toJson(toStored(preset)), Stored.class), StopOrder.NEAREST);
 	}
 }

@@ -63,11 +63,20 @@ class RunPreset
 	 * Whether the run uses Resurrect Crops on dead patches.
 	 */
 	ResurrectCrops.Mode resurrect;
+	/**
+	 * How the run picks its next stop.
+	 */
+	StopOrder stopOrder;
+	/**
+	 * The player's own order of locations, for {@link StopOrder#CUSTOM}. Locations missing from it,
+	 * such as ones added in a later version, follow in the guides' order.
+	 */
+	List<FarmLocation> customOrder;
 
 	static RunPreset herbRun()
 	{
 		return new RunPreset(HERB_ID, "Herb run", roles(PatchType.HERB, PatchRole.VISIT), Set.of(), Map.of(),
-			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF);
+			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF, StopOrder.NEAREST, List.of());
 	}
 
 	static RunPreset treeRun()
@@ -75,7 +84,7 @@ class RunPreset
 		Map<PatchType, PatchRole> roles = roles(PatchType.TREE, PatchRole.VISIT);
 		roles.put(PatchType.FRUIT_TREE, PatchRole.VISIT);
 		return new RunPreset(TREE_ID, "Tree run", Collections.unmodifiableMap(roles), Set.of(), Map.of(),
-			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF);
+			true, true, false, false, false, false, Spellbook.ANY, ResurrectCrops.Mode.OFF, StopOrder.NEAREST, List.of());
 	}
 
 	private static Map<PatchType, PatchRole> roles(PatchType type, PatchRole role)
@@ -234,7 +243,7 @@ class RunPreset
 	List<FarmLocation> locations()
 	{
 		List<FarmLocation> locations = new ArrayList<>();
-		for (FarmLocation location : recommendedOrder())
+		for (FarmLocation location : visitOrder())
 		{
 			if (!typesAt(location).isEmpty())
 			{
@@ -242,6 +251,44 @@ class RunPreset
 			}
 		}
 		return locations;
+	}
+
+	/**
+	 * Every location in the order the run visits them: the player's own order for {@link StopOrder#CUSTOM},
+	 * otherwise the guides' order, which also decides which stop is nearest when two are as near.
+	 */
+	List<FarmLocation> visitOrder()
+	{
+		if (stopOrder != StopOrder.CUSTOM)
+		{
+			return recommendedOrder();
+		}
+		Set<FarmLocation> order = new LinkedHashSet<>(customOrder);
+		order.addAll(recommendedOrder());
+		return new ArrayList<>(order);
+	}
+
+	/**
+	 * Moves a location one place earlier or later among the run's {@link #locations()}, into the
+	 * player's own order.
+	 *
+	 * @param step -1 for earlier, 1 for later
+	 */
+	RunPreset withMoved(FarmLocation location, int step)
+	{
+		List<FarmLocation> shown = locations();
+		int from = shown.indexOf(location);
+		int to = from + step;
+		if (from == -1 || to < 0 || to >= shown.size())
+		{
+			return this;
+		}
+
+		List<FarmLocation> order = visitOrder();
+		order.remove(location);
+		int at = order.indexOf(shown.get(to));
+		order.add(step > 0 ? at + 1 : at, location);
+		return withCustomOrder(List.copyOf(order));
 	}
 
 	/**

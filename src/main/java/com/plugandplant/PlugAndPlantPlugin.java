@@ -506,6 +506,18 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	}
 
 	@Override
+	public void setStopOrder(StopOrder stopOrder)
+	{
+		clientThread.invoke(() -> changePreset(preset -> preset.withStopOrder(stopOrder)));
+	}
+
+	@Override
+	public void moveLocation(FarmLocation location, int step)
+	{
+		clientThread.invoke(() -> changePreset(preset -> preset.withMoved(location, step)));
+	}
+
+	@Override
 	public void setPatchRole(PatchType type, PatchRole role)
 	{
 		clientThread.invoke(() -> changePreset(preset -> preset.withRole(type, role)));
@@ -873,7 +885,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	static List<FarmLocation> orderedStops(RunPreset preset, Collection<FarmLocation> stops, @Nullable WorldPoint playerPoint)
 	{
 		List<FarmLocation> ordered = new ArrayList<>();
-		for (FarmLocation location : preset.recommendedOrder())
+		for (FarmLocation location : preset.visitOrder())
 		{
 			if (!stops.contains(location))
 			{
@@ -1053,7 +1065,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			}
 		}
 
-		if (config.stopOrder() == PlugAndPlantConfig.StopOrder.RECOMMENDED && !routeStops.isEmpty())
+		if (preset.getStopOrder().isFixed() && !routeStops.isEmpty())
 		{
 			// Only the next stop, which is the one the player is at if they are at one
 			Map.Entry<FarmLocation, List<Map<Integer, Integer>>> next = routeStops.entrySet().iterator().next();
@@ -1523,9 +1535,9 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			return List.of();
 		}
 
-		FarmLocation current = currentStop(stops, playerPoint);
+		FarmLocation current = currentStop(preset, stops, playerPoint);
 		List<StopView> views = new ArrayList<>();
-		for (FarmLocation location : preset.recommendedOrder())
+		for (FarmLocation location : preset.visitOrder())
 		{
 			if (!runStops.contains(location))
 			{
@@ -1548,7 +1560,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	 * The stop the player is at, or else the one the route leads to.
 	 */
 	@Nullable
-	private FarmLocation currentStop(List<FarmLocation> stops, @Nullable WorldPoint playerPoint)
+	private FarmLocation currentStop(RunPreset preset, List<FarmLocation> stops, @Nullable WorldPoint playerPoint)
 	{
 		if (stops.isEmpty())
 		{
@@ -1561,7 +1573,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		{
 			return first;
 		}
-		if (config.stopOrder() == PlugAndPlantConfig.StopOrder.RECOMMENDED)
+		if (preset.getStopOrder().isFixed())
 		{
 			return first;
 		}

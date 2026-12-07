@@ -110,6 +110,10 @@ class BankFilter
 	@Nullable
 	private Widget buttonIcon;
 	/**
+	 * Whether the player wants the button in the bank at all.
+	 */
+	private boolean buttonShown = true;
+	/**
 	 * Open the filter once the bank has been built.
 	 */
 	private boolean openRequested;
@@ -153,6 +157,15 @@ class BankFilter
 			}
 		}
 		buttonBackground = buttonIcon = null;
+	}
+
+	/**
+	 * Shows or hides the bank's button, at once if the bank is open.
+	 */
+	void setButtonShown(boolean shown)
+	{
+		buttonShown = shown;
+		updateButton();
 	}
 
 	/**
@@ -451,9 +464,9 @@ class BankFilter
 			return;
 		}
 
-		boolean available = isAvailable();
-		buttonBackground.setHidden(!available);
-		buttonIcon.setHidden(!available);
+		boolean shown = buttonShown && isAvailable();
+		buttonBackground.setHidden(!shown);
+		buttonIcon.setHidden(!shown);
 		buttonBackground.setSpriteId(isOpen()
 			? SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL_SELECTED
 			: SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL);

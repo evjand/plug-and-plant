@@ -21,8 +21,8 @@ public final class FarmPatch
 	 */
 	private final int varbit;
 	/**
-	 * Roughly where the patch is; exact for all but allotments, flower patches and compost bins, which
-	 * are given the point of the patch beside them.
+	 * Roughly where the patch is; exact for all but allotments, the flower patches beside herb patches
+	 * and compost bins, which are given the point of the patch beside them.
 	 */
 	private final WorldPoint point;
 	/**

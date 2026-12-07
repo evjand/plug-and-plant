@@ -251,6 +251,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 
 		clientThread.invokeLater(() ->
 		{
+			bankFilter.setButtonShown(config.showBankButton());
 			bankFilter.register();
 			updateItemLists();
 			patchObjects.scan();
@@ -339,6 +340,10 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 			&& (PlugAndPlantConfig.ALWAYS_SHOW.equals(event.getKey()) || PlugAndPlantConfig.NEVER_SHOW.equals(event.getKey())))
 		{
 			clientThread.invoke(this::updateItemLists);
+		}
+		if (PlugAndPlantConfig.GROUP.equals(event.getGroup()) && PlugAndPlantConfig.SHOW_BANK_BUTTON.equals(event.getKey()))
+		{
+			clientThread.invoke(() -> bankFilter.setButtonShown(config.showBankButton()));
 		}
 	}
 
@@ -1356,10 +1361,11 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		for (Map.Entry<FarmPatch, Step> entry : plan.getSteps().entrySet())
 		{
 			FarmPatch patch = entry.getKey();
-			// Allotments, flower patches and bins are only known by the point of the patch beside them, and
-			// patches of a kind that share a point, such as the seaweed patches, by one between them
-			boolean anchor = patch.getType() != PatchType.ALLOTMENT && patch.getType() != PatchType.FLOWER
-				&& !patch.getType().isCompostBin()
+			// Allotments, flower patches by a herb patch and bins are only known by the point of the patch
+			// beside them, and patches of a kind that share a point, such as the seaweed patches, by one between them
+			boolean besideHerb = (patch.getType() == PatchType.ALLOTMENT || patch.getType() == PatchType.FLOWER)
+				&& !patch.getLocation().patches(PatchType.HERB).isEmpty();
+			boolean anchor = !besideHerb && !patch.getType().isCompostBin()
 				&& patch.getLocation().patches(patch.getType()).stream()
 					.noneMatch(other -> other != patch && other.getPoint().equals(patch.getPoint()));
 			if (anchor && entry.getValue() != Step.NOTE && !labelled.contains(patch) && playerPoint != null && patch.getLocation().isNear(playerPoint, 0))

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -114,6 +115,22 @@ public class RunPlanTest
 		assertEquals(Step.HARVEST, plan.getSteps().get(FALADOR_HERB));
 		// A cured crop keeps growing, so it takes no seed
 		assertEquals(1, plan.seedsNeeded(PatchType.HERB));
+	}
+
+	@Test
+	public void kastorisFlowerPatchIsTendedOnATreeRun()
+	{
+		FarmPatch fruitTree = FarmLocation.KASTORI.patches(PatchType.FRUIT_TREE).get(0);
+		FarmPatch flower = FarmLocation.KASTORI.patches(PatchType.FLOWER).get(0);
+		set(fruitTree, PatchStatus.READY);
+		set(flower, PatchStatus.READY);
+		carried.put(ItemID.MARIGOLD_SEED, 1);
+
+		RunPlan.Options trees = new RunPlan.Options(Presets.TREES.withRole(PatchType.FLOWER, PatchRole.TEND), false, false, 99);
+		RunPlan plan = plan(List.of(FarmLocation.KASTORI), trees);
+		assertEquals(Step.HARVEST, plan.getSteps().get(flower));
+		// It stands on its own, away from the trees
+		assertNotEquals(fruitTree.getPoint(), flower.getPoint());
 	}
 
 	@Test

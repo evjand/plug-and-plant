@@ -63,6 +63,7 @@ public interface PlugAndPlantConfig extends Config
 	String RUN_TYPE = "runType";
 	String ALWAYS_SHOW = "alwaysShow";
 	String NEVER_SHOW = "neverShow";
+	String SHOW_BANK_BUTTON = "showBankButton";
 
 	@ConfigSection(
 		name = "Overlays",
@@ -181,6 +182,18 @@ public interface PlugAndPlantConfig extends Config
 		section = bankSection
 	)
 	default boolean bankTeleports()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = SHOW_BANK_BUTTON,
+		name = "Bank button",
+		description = "Show the button at the top of the bank that turns the farm run filter on and off",
+		position = 5,
+		section = bankSection
+	)
+	default boolean showBankButton()
 	{
 		return true;
 	}

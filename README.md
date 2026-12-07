@@ -18,7 +18,8 @@ The side panel says which of these are missing.
 - **Runs of your own.** A herb run and a tree run are ready to go; pick one at the top of the side panel, or make
   your own with New. A run sets each kind of patch (herbs, flowers, allotments, trees, fruit trees, the special trees, hops,
   bushes, the exotic patches and compost bins) to "Visit for",
-  "Tend while there" or off. A location becomes a stop when a patch it visits for needs attention when the run
+  "Tend while there" or off. The flower patches are those beside each herb patch, and Kastori's, which stands on
+  its own. A location becomes a stop when a patch it visits for needs attention when the run
   starts, and patches it tends get done at the stops it makes anyway, while your seeds last. Each location can be
   left out, or have a kind of patch left out, such as the fruit tree at the Farming Guild, right from its card in
   the side panel; the run remembers it. Each stop is visited once, so a patch that turns ready later in the run
@@ -105,7 +106,8 @@ The side panel says which of these are missing.
 - **Bank filter.** Opening the bank during a run shows only the run's items, in sections: everything that can be
   worn first, so you can take it and put it on before the rest, then equipment, seeds or saplings, gardener
   payments and teleports. A run with trees adds the seeds of its trees still on their way to becoming saplings,
-  with plant pots, a trowel and watering cans. A button with the Farming icon at the top of the bank turns it on and off at any time.
+  with plant pots, a trowel and watering cans. A button with the Farming icon at the top of the bank turns it on and off at any time;
+  the "Bank button" setting hides it.
   Under "Bank filter items" at the bottom of the side panel you can list items to always show, in a section of
   their own, and items to never show, by name or item ID; * in a name matches any text, so "Ring of dueling*"
   covers every charge. This also covers new items the plugin doesn't know about yet.
@@ -116,7 +118,8 @@ The side panel says which of these are missing.
   Construction cape. During a run Shortest Path is limited to the teleport items you carry, so the route follows what
   you brought.
 - **Stop order.** A setting picks how the next stop is chosen: whichever is quickest to reach from where you are
-  (the default), or the order of the OSRS Wiki's farming run guides.
+  (the default), or the order of the OSRS Wiki's farming run guides. A run that visits for trees and herbs alike
+  does the trees first, as they take longest to grow.
 - **Farming contracts.** If your Farming Guild contract is for a crop a run grows (a seed crop on a run with seed
   patches, a tree on one with trees) and the guild is on that run, the guild's patch is planned with the contract
   seed or sapling.

@@ -46,9 +46,13 @@ public class RunPresetTest
 
 		assertEquals(List.of(GUILD_HERB, GUILD_TREE), both.anchors(FarmLocation.FARMING_GUILD));
 		assertEquals(Set.of(GUILD_HERB, GUILD_TREE), plan(both, PatchStatus.READY, GUILD_HERB, GUILD_TREE).getSteps().keySet());
-		// Trees and herbs together keep the herb run's order, with the tree locations after
-		assertEquals(FarmLocation.FALADOR, both.locations().get(0));
-		assertTrue(both.locations().contains(FarmLocation.LUMBRIDGE));
+		// Trees and herbs together take the tree run's order, so the trees, which take longest, go in
+		// first, with the herb locations after
+		List<FarmLocation> order = both.locations();
+		assertEquals(FarmLocation.GNOME_STRONGHOLD, order.get(0));
+		assertTrue(order.indexOf(FarmLocation.LUMBRIDGE) < order.indexOf(FarmLocation.FALADOR));
+		// Trees only tended while there leave a herb run's order alone
+		assertEquals(FarmLocation.FALADOR, Presets.HERBS.withRole(PatchType.TREE, PatchRole.TEND).locations().get(0));
 	}
 
 	@Test

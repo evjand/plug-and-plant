@@ -245,15 +245,15 @@ class RunPreset
 	}
 
 	/**
-	 * Every location in the order of the OSRS Wiki's farming run guides: the tree run's order for a
-	 * run that only visits for trees, otherwise the herb run's, with the tree run's other locations after.
+	 * Every location in the order of the OSRS Wiki's farming run guides: the tree run's order for a run
+	 * that visits for trees, with the herb run's other locations after, so the trees, which take longest
+	 * to grow, are in first; otherwise the herb run's, with the tree run's other locations after.
 	 */
 	List<FarmLocation> recommendedOrder()
 	{
-		boolean treesOnly = includesTrees() && role(PatchType.HERB) != PatchRole.VISIT
-			&& role(PatchType.FLOWER) != PatchRole.VISIT && role(PatchType.ALLOTMENT) != PatchRole.VISIT;
+		boolean visitsTrees = TYPES.stream().anyMatch(type -> type.isTree() && role(type) == PatchRole.VISIT);
 		Set<FarmLocation> order = new LinkedHashSet<>();
-		if (treesOnly)
+		if (visitsTrees)
 		{
 			order.addAll(FarmLocation.TREE_ORDER);
 			order.addAll(FarmLocation.HERB_ORDER);

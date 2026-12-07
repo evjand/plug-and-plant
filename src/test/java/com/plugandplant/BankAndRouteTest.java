@@ -259,12 +259,13 @@ public class BankAndRouteTest
 			}
 		}
 		// Herb runs: seven locations with two allotments and a flower patch, Harmony with one allotment,
-		// and two with a herb patch alone. Tree runs: seven trees and seven fruit trees. Special trees:
+		// and two with a herb patch alone. Kastori's flower patch on its own. Tree runs: seven trees and
+		// seven fruit trees. Special trees:
 		// five hardwood, three calquat, five spirit tree, and a celastrus, redwood and crystal tree patch.
 		// Exotic: a mushroom patch, two belladonna patches and two cactus patches. Compost bins: six by
 		// herb patches, the Farming Guild's big bin and Prifddinas's. Underwater: two seaweed patches and
 		// two coral nurseries. Five hops patches, five bush patches and the Vinery's twelve vines.
-		assertEquals(7 * 4 + 2 + 2 + 7 + 7 + 5 + 3 + 5 + 3 + 1 + 2 + 2 + 8 + 4 + 5 + 5 + 12, keys.size());
+		assertEquals(7 * 4 + 2 + 2 + 1 + 7 + 7 + 5 + 3 + 5 + 3 + 1 + 2 + 2 + 8 + 4 + 5 + 5 + 12, keys.size());
 	}
 
 	@Test

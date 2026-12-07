@@ -137,7 +137,9 @@ public enum FarmLocation
 	KASTORI("Kastori", 20,
 		new Patches(5423).fruitTree(VarbitID.FARMING_TRANSMIT_B, new WorldPoint(1350, 3057, 0), NpcID.FARMING_GARDENER_FRUIT_7)
 			.tree(PatchType.CALQUAT, VarbitID.FARMING_TRANSMIT_A, new WorldPoint(1367, 3032, 0),
-				NpcID.FARMING_GARDENER_CALQUAT_2),
+				NpcID.FARMING_GARDENER_CALQUAT_2)
+			// The only flower patch with no herb patch or allotment beside it
+			.patch(PatchType.FLOWER, VarbitID.FARMING_TRANSMIT_C, new WorldPoint(1353, 3023, 0)),
 		Teleport.PENDANT_OF_ATES, Teleport.QUETZAL_WHISTLE),
 
 	TAI_BWO_WANNAI("Tai Bwo Wannai", 20,

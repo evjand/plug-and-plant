@@ -256,6 +256,18 @@ public class ChecklistTest
 	}
 
 	@Test
+	public void aSpiritTreeTakesNothingToBring()
+	{
+		ready(FarmLocation.ANGLERS_RETREAT.patches(PatchType.HARDWOOD_TREE).get(0));
+		Checklist.Options hardwood = new Checklist.Options(Presets.only(PatchType.HARDWOOD_TREE), false, false, false, List.of());
+		assertEquals(new ChecklistItem("Anglers' Retreat teleport", "None", ChecklistItem.State.UNSURE),
+			find(build(hardwood), "Anglers' Retreat teleport"));
+
+		settings.put(FarmLocation.ANGLERS_RETREAT, new LocationSettings(true, Teleport.SPIRIT_TREE));
+		assertNull(find(build(hardwood), "Anglers' Retreat: Spirit tree"));
+	}
+
+	@Test
 	public void runesDontCountForAnyTeleportItem()
 	{
 		ready(FarmLocation.MORYTANIA.patches(PatchType.HERB).get(0));

@@ -40,6 +40,10 @@ class Route
 	 */
 	boolean useFairyRings;
 	/**
+	 * Let the route use spirit trees, because the player picked one for a stop.
+	 */
+	boolean useSpiritTrees;
+	/**
 	 * What Shortest Path would find on the player that bears on the route. It only looks once per
 	 * search, so a change here means asking again.
 	 */

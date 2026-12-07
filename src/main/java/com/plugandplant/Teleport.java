@@ -28,6 +28,10 @@ public enum Teleport
 	 * Takes a dramen or lunar staff, unless the elite Lumbridge & Draynor diary is done, so going without isn't missing anything.
 	 */
 	FAIRY_RING("Fairy ring", items(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF), Map.of(), Spellbook.ANY, false, true),
+	/**
+	 * Takes nothing to bring, so it is never on the checklist or in the bank filter.
+	 */
+	SPIRIT_TREE("Spirit tree"),
 
 	// Spells, with their tablets
 	FALADOR_TELEPORT("Falador Teleport", items(ItemID.POH_TABLET_FALADORTELEPORT),
@@ -66,6 +70,7 @@ public enum Teleport
 	YANILLE_TAB("Yanille teleport", ItemID.NZONE_TELETAB_YANILLE),
 	MOS_LEHARMLESS_TELEPORT("Mos le'harmless teleport", ItemID.TELEPORTSCROLL_MOSLES),
 	TAI_BWO_WANNAI_TELEPORT("Tai bwo wannai teleport", ItemID.TELEPORTSCROLL_TAIBWO),
+	FELDIP_HILLS_TELEPORT("Feldip hills teleport", ItemID.TELEPORTSCROLL_FELDIP),
 
 	// Items
 	EXPLORERS_RING("Explorer's ring", ItemID.LUMBRIDGE_RING_MEDIUM, ItemID.LUMBRIDGE_RING_HARD, ItemID.LUMBRIDGE_RING_ELITE),
@@ -104,6 +109,7 @@ public enum Teleport
 	FARMING_CAPE("Farming cape", ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED),
 	FISHING_CAPE("Fishing cape", ItemID.SKILLCAPE_FISHING, ItemID.SKILLCAPE_FISHING_TRIMMED),
 	HUNTER_CAPE("Hunter cape", ItemID.SKILLCAPE_HUNTING, ItemID.SKILLCAPE_HUNTING_TRIMMED),
+	MYTHICAL_CAPE("Mythical cape", ItemID.MYTHICAL_CAPE, ItemID.SKILLCAPE_MAX_MYTHICAL),
 	QUEST_POINT_CAPE("Quest point cape", ItemID.SKILLCAPE_QP, ItemID.SKILLCAPE_QP_TRIMMED),
 	ACHIEVEMENT_DIARY_CAPE("Achievement diary cape", ItemID.SKILLCAPE_AD, ItemID.SKILLCAPE_AD_TRIMMED),
 	/**
@@ -117,7 +123,8 @@ public enum Teleport
 	ICY_BASALT("Icy basalt", ItemID.WEISS_TELEPORT_BASALT),
 	RING_OF_SHADOWS("Ring of shadows", ItemID.RING_OF_SHADOWS),
 	/**
-	 * To Deepfin Point, to charter a ship to the Summer Shore and row to the Great Conch's eastern coast.
+	 * To Deepfin Point, to charter a ship to the Summer Shore and row to the Great Conch's eastern coast,
+	 * or to Corsair Cove and row to Anglers' Retreat.
 	 */
 	SAILORS_AMULET("Sailors' amulet", ItemID.SAILORS_AMULET),
 	DIGSITE_PENDANT("Digsite pendant", ItemID.NECKLACE_OF_DIGSITE_1, ItemID.NECKLACE_OF_DIGSITE_2,

@@ -82,6 +82,11 @@ class PlugAndPlantPanel extends PluginPanel
 		 * @param key {@link PlugAndPlantConfig#ALWAYS_SHOW} or {@link PlugAndPlantConfig#NEVER_SHOW}
 		 */
 		void setBankItems(String key, String text);
+
+		/**
+		 * The player has read the "What's new" card.
+		 */
+		void dismissWhatsNew();
 	}
 
 	private static final int HELP_WIDTH = 150;
@@ -92,6 +97,8 @@ class PlugAndPlantPanel extends PluginPanel
 	private static final Color BAD = ColorScheme.PROGRESS_ERROR_COLOR;
 	private static final Color NEUTRAL = ColorScheme.LIGHT_GRAY_COLOR;
 	private static final Color FAINT = ColorScheme.MEDIUM_GRAY_COLOR;
+	private static final Color START = new Color(0x2E7D32);
+	private static final Color STOP = new Color(0x9E2B25);
 
 	/**
 	 * The controls for one location.
@@ -144,6 +151,12 @@ class PlugAndPlantPanel extends PluginPanel
 	private final JButton deletePreset = linkButton("Delete");
 	private final JPanel checklist = new JPanel(new GridLayout(0, 1, 0, 2));
 	private final JButton startStop = new JButton();
+	/**
+	 * The look the button has when it can't be pressed, from before it was coloured.
+	 */
+	private final Color startStopBackground = startStop.getBackground();
+	private final Color startStopForeground = startStop.getForeground();
+	private final JPanel whatsNew = new JPanel();
 	private final JButton reroute = new JButton("Show path");
 	private final JPanel buttons = new JPanel(new GridLayout(1, 0, 4, 0));
 	/**
@@ -191,6 +204,9 @@ class PlugAndPlantPanel extends PluginPanel
 		title.setForeground(Color.WHITE);
 		title.setBorder(new EmptyBorder(0, 0, 8, 0));
 		content.add(leftAligned(title));
+
+		buildWhatsNew();
+		content.add(leftAligned(whatsNew));
 
 		presetBar.setLayout(new BoxLayout(presetBar, BoxLayout.Y_AXIS));
 		presetBox.setToolTipText("The run to plan. Each keeps its own patches, locations and options.");
@@ -535,6 +551,9 @@ class PlugAndPlantPanel extends PluginPanel
 			}
 		}
 		startStop.setText(runActive ? "Stop run" : "Start " + preset.noun());
+		boolean colored = startStop.isEnabled();
+		startStop.setBackground(!colored ? startStopBackground : runActive ? STOP : START);
+		startStop.setForeground(colored ? Color.WHITE : startStopForeground);
 
 		updating = true;
 		if (!state.getPresets().equals(shownPresets))
@@ -948,6 +967,52 @@ class PlugAndPlantPanel extends PluginPanel
 		label.setForeground(Color.WHITE);
 		label.setBorder(new EmptyBorder(14, 0, 6, 0));
 		return label;
+	}
+
+	/**
+	 * Shows or hides the "What's new" card.
+	 */
+	void setWhatsNewVisible(boolean visible)
+	{
+		whatsNew.setVisible(visible);
+	}
+
+	/**
+	 * A card, with an accent down its side, listing what changed lately, and a way to put it away.
+	 */
+	private void buildWhatsNew()
+	{
+		whatsNew.setLayout(new BoxLayout(whatsNew, BoxLayout.Y_AXIS));
+		whatsNew.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		whatsNew.setBorder(new CompoundBorder(
+			new CompoundBorder(new MatteBorder(0, 0, 8, 0, ColorScheme.DARK_GRAY_COLOR),
+				new MatteBorder(0, 3, 0, 0, ColorScheme.BRAND_ORANGE)),
+			new EmptyBorder(6, 8, 6, 8)));
+
+		JLabel heading = new JLabel("What's new");
+		heading.setFont(FontManager.getRunescapeBoldFont());
+		heading.setForeground(ColorScheme.BRAND_ORANGE);
+		JButton dismiss = linkButton("Got it");
+		dismiss.setToolTipText("Hide this until there's more news");
+		dismiss.addActionListener(e ->
+		{
+			whatsNew.setVisible(false);
+			listener.dismissWhatsNew();
+		});
+		JPanel top = new JPanel(new BorderLayout(6, 0));
+		top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		top.add(heading, BorderLayout.CENTER);
+		top.add(dismiss, BorderLayout.EAST);
+		whatsNew.add(leftAligned(top));
+
+		for (String line : WhatsNew.LINES)
+		{
+			// A width for the text to wrap at, as a label otherwise keeps to one line
+			JLabel item = new JLabel("<html><body style='width:" + HELP_WIDTH + "px'>\u2022 " + line + "</body></html>");
+			item.setForeground(NEUTRAL);
+			item.setBorder(new EmptyBorder(3, 0, 0, 0));
+			whatsNew.add(leftAligned(item));
+		}
 	}
 
 	/**

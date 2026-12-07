@@ -232,6 +232,7 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 		gracefulPieces = pieces;
 
 		panel = new PlugAndPlantPanel(this);
+		panel.setWhatsNewVisible(!WhatsNew.ID.equals(configManager.getConfiguration(PlugAndPlantConfig.GROUP, PlugAndPlantConfig.WHATS_NEW_SEEN)));
 		navButton = NavigationButton.builder()
 			.tooltip("Plug & Plant Farming")
 			.icon(ImageUtil.loadImageResource(PlugAndPlantPlugin.class, "panel_icon.png"))
@@ -503,6 +504,12 @@ public class PlugAndPlantPlugin extends Plugin implements PlugAndPlantPanel.List
 	public void setResurrect(ResurrectCrops.Mode mode)
 	{
 		clientThread.invoke(() -> changePreset(preset -> preset.withResurrect(mode)));
+	}
+
+	@Override
+	public void dismissWhatsNew()
+	{
+		configManager.setConfiguration(PlugAndPlantConfig.GROUP, PlugAndPlantConfig.WHATS_NEW_SEEN, WhatsNew.ID);
 	}
 
 	@Override

@@ -47,6 +47,10 @@ public interface PlugAndPlantConfig extends Config
 	String ALWAYS_SHOW = "alwaysShow";
 	String NEVER_SHOW = "neverShow";
 	String SHOW_BANK_BUTTON = "showBankButton";
+	/**
+	 * The {@link WhatsNew#ID} the player last dismissed.
+	 */
+	String WHATS_NEW_SEEN = "whatsNewSeen";
 
 	@ConfigSection(
 		name = "Overlays",
